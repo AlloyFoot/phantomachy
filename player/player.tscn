@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dvxi8oropb2hm" path="res://player/player.gd" id="1_oul6g"]
 [ext_resource type="Resource" uid="uid://bcdxyste5a1sc" path="res://weapons/pistol.tres" id="2_rkbax"]
-[ext_resource type="SpriteFrames" uid="uid://yrspivs5cbto" path="res://assets/art/characters/flint_frames.tres" id="3_g1dw6"]
+[ext_resource type="SpriteFrames" uid="uid://b76cehws4qthb" path="res://assets/art/characters/snare_frames.tres" id="3_g1dw6"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ymhcm"]
 radius = 20.0
@@ -18,12 +18,14 @@ pistol = ExtResource("2_rkbax")
 knockback_base = 1.2
 knockback_scaling = 0.035
 launch_angle = 42.0
+air_steering = 0.3
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=19667745]
 position = Vector2(-4.7683716e-07, 4.7683716e-07)
 scale = Vector2(0.56249994, 0.56249994)
 sprite_frames = ExtResource("3_g1dw6")
-animation = &"idle"
+animation = &"fall"
+frame_progress = 0.027271142
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1182516212]
 shape = SubResource("CapsuleShape2D_ymhcm")

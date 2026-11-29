@@ -33,6 +33,7 @@ const BULLET_SCENE = preload("res://weapons/bullet.tscn")
 @export var knockback_ground_friction: float = 2500.0
 @export var hitstun_base: float = 0.1
 @export var hitstun_scaling: float = 0.004
+@export var air_steering: float = 0.25
 
 var facing: int = 1
 var jumps_left: int = 0
@@ -48,6 +49,7 @@ var attack_cooldown: float = 0.0
 var shoot_action: String
 var hitstun_timer: float = 0.0
 var is_jumping: bool = false     # true only during a jump WE started (not a launch)
+var attack_anim: String = ""
 
 var left_action: String
 var right_action: String
@@ -67,6 +69,7 @@ func _ready() -> void:
 	down_action = "p%d_down" % player_number
 	shoot_action = "p%d_shoot" % player_number
 	equip_starting_weapon()
+	visual.animation_finished.connect(_on_animation_finished)
 	
 	
 func _physics_process(delta: float) -> void:
@@ -134,6 +137,8 @@ func _physics_process(delta: float) -> void:
 		direction = Input.get_axis(left_action, right_action)
 	if direction != 0:
 		var accel := ground_accel if is_on_floor() else air_accel
+		if knockback_velocity.length() > 100.0:
+			accel *= air_steering
 		velocity.x = move_toward(velocity.x, direction * move_speed, accel * delta)
 		facing = int(sign(direction))
 	else:
@@ -156,6 +161,8 @@ func _physics_process(delta: float) -> void:
 	if is_on_wall():
 		knockback_velocity.x = 0
 	velocity.x -= knockback_velocity.x
+	
+	update_animation()
 
 
 func get_one_way_floor() -> Node:
@@ -206,6 +213,8 @@ func respawn() -> void:
 	hitstun_timer = 0.0
 	is_jumping = false
 	facing = 1
+	attack_anim = ""
+	visual.play("idle")
 
 
 func is_invulnerable() -> bool:
@@ -255,13 +264,16 @@ func get_enemies_in_reach() -> Array:
 
 func melee(targets: Array, damage: float, knockback_strength: float, attack_name: String) -> void:
 	attack_cooldown = melee_cooldown
+	start_attack_anim("punch")
 	print("P%d used %s (%d target(s))" % [player_number, attack_name, targets.size()])
 	for target in targets:
 		target.take_hit(damage, Vector2(facing, 0), knockback_strength)
 
 
+
 func shoot() -> void:
 	attack_cooldown = weapon.cooldown
+	start_attack_anim("shoot")
 	var bullet: Bullet = BULLET_SCENE.instantiate()
 	bullet.direction = Vector2(facing, 0)
 	bullet.speed = weapon.bullet_speed
@@ -298,3 +310,38 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float) -> v
 	hitstun_timer = hitstun_base + damage_percent * hitstun_scaling
 	is_jumping = false  # a launch is not a jump, so jump-cut can't shrink it
 	print("P%d hit! Damage: %.0f%%  launch power: %.0f" % [player_number, damage_percent, power])
+
+
+func update_animation() -> void:
+	var anim := ""
+	if hitstun_timer > 0:
+		anim = "hurt"
+		attack_anim = ""
+	elif attack_anim != "":
+		return
+	elif not is_on_floor():
+		anim = "jump" if velocity.y < 0 else "fall"
+	elif abs(velocity.x) > 10.0:
+		anim = "run"
+	else:
+		anim = "idle"
+		
+	if visual.animation != anim:
+		visual.play(anim)
+	
+	if anim == "run":
+		visual.speed_scale = clamp(abs(velocity.x) / move_speed, 0.5, 1.5)
+	else:
+		visual.speed_scale = 1.0
+
+
+func start_attack_anim(anim_name: String) -> void:
+	attack_anim = anim_name
+	visual.speed_scale = 1.0
+	visual.play(anim_name)
+	visual.frame = 0 
+
+
+func _on_animation_finished() -> void:
+	if visual.animation == attack_anim:
+		attack_anim = "" 
