@@ -47,6 +47,7 @@ var ammo: int = 0
 var attack_cooldown: float = 0.0
 var shoot_action: String
 var hitstun_timer: float = 0.0
+var is_jumping: bool = false     # true only during a jump WE started (not a launch)
 
 var left_action: String
 var right_action: String
@@ -87,6 +88,7 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor():
 		jumps_left = max_jumps
 		coyote_timer = coyote_time
+		is_jumping = false
 	else:
 		coyote_timer -= delta
 		if coyote_timer <= 0 and jumps_left == max_jumps:
@@ -116,13 +118,15 @@ func _physics_process(delta: float) -> void:
 	# jump
 	if can_act and jump_buffer_timer > 0 and jumps_left > 0:
 		velocity.y = jump_velocity
+		is_jumping = true
 		jumps_left -= 1
 		jump_buffer_timer = 0
 		coyote_timer = 0
 		
 	# variable jump hieght
-	if can_act and Input.is_action_just_released(jump_action) and velocity.y < 0:  # CHANGED
+	if can_act and is_jumping and Input.is_action_just_released(jump_action) and velocity.y < 0:
 		velocity.y *= jump_cut
+		is_jumping = false  # only cut once per jump
 	
 	# left right
 	var direction := 0.0
@@ -168,7 +172,8 @@ func drop_through(platform: Node) -> void:
 	add_collision_exception_with(platform)
 	position.y += 2 
 	await get_tree().create_timer(0.3).timeout
-	remove_collision_exception_with(platform)
+	if is_instance_valid(platform):  # still exists?
+		remove_collision_exception_with(platform)
 
 
 func ko() -> void:
@@ -199,6 +204,8 @@ func respawn() -> void:
 	attack_cooldown = 0.0
 	equip_starting_weapon()
 	hitstun_timer = 0.0
+	is_jumping = false
+	facing = 1
 
 
 func is_invulnerable() -> bool:
@@ -234,8 +241,15 @@ func attack() -> void:
 func get_enemies_in_reach() -> Array:
 	var result := []
 	for body in melee_area.get_overlapping_bodies():
-		if body != self and body.has_method("take_hit") and not body.is_invulnerable():
-			result.append(body)
+		if body == self or not body.is_in_group("players"):
+			continue  # skip ourselves and anything that isn't a player
+		if body.is_invulnerable():
+			continue
+		# Which side is the body on? -1 = left, 1 = right, 0 = exactly on top of us
+		var side := signf(body.global_position.x - global_position.x)
+		if side != 0 and side != facing:
+			continue  # behind us: don't hit it
+		result.append(body)
 	return result
 
 
@@ -254,8 +268,8 @@ func shoot() -> void:
 	bullet.damage = weapon.damage
 	bullet.knockback_strength = weapon.knockback_strength
 	bullet.shooter = self
+	bullet.position = get_parent().to_local(global_position + Vector2(facing * 30, 0))
 	get_parent().add_child(bullet)
-	bullet.global_position = global_position + Vector2(facing * 30, 0)
 	
 	ammo -= 1
 	print("P%d fired. Ammo: %d/%d" % [player_number, ammo, weapon.max_ammo])
@@ -282,4 +296,5 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float) -> v
 	knockback_velocity = Vector2(cos(angle) * side * power, 0)
 
 	hitstun_timer = hitstun_base + damage_percent * hitstun_scaling
+	is_jumping = false  # a launch is not a jump, so jump-cut can't shrink it
 	print("P%d hit! Damage: %.0f%%  launch power: %.0f" % [player_number, damage_percent, power])

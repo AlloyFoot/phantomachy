@@ -15,6 +15,7 @@ size = Vector2(40, 50)
 collision_layer = 2
 script = ExtResource("1_oul6g")
 pistol = ExtResource("2_rkbax")
+knockback_base = 1.2
 knockback_scaling = 0.035
 launch_angle = 42.0
 
