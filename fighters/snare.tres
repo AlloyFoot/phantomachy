@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="FighterData" format=3 uid="uid://cttau045kmvuk"]
+
+[ext_resource type="Script" uid="uid://d1a3yrwc2q50f" path="res://fighters/fighter_data.gd" id="1_5wulj"]
+[ext_resource type="SpriteFrames" uid="uid://b76cehws4qthb" path="res://assets/art/characters/snare_frames.tres" id="2_nyer6"]
+
+[resource]
+script = ExtResource("1_5wulj")
+fighter_name = "Snare"
+sprite_frames = ExtResource("2_nyer6")
+move_speed = 330.0
+jump_velocity = -560.0
+max_jumps = 4
+gravity = 1250.0
+max_fall_speed = 550.0
+knockback_taken = 1.1
+shove_knockback = 230.0
+capsule_radius = 15.0
+metadata/_custom_type_script = "uid://d1a3yrwc2q50f"

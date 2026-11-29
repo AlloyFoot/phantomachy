@@ -6,6 +6,8 @@ var speed: float = 900.0
 var damage: float = 5.0
 var knockback_strength: float = 0.0
 var shooter: Node = null
+var shot_id: int = -1
+var shot_pellets: int = 1
 
 @export var lifetime: float = 1.5
 
@@ -27,5 +29,5 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.has_method("take_hit"):
 		if body.is_invulnerable():
 			return
-		body.take_hit(damage, direction, knockback_strength)
+		body.take_hit(damage, direction, knockback_strength, shot_id, shot_pellets)
 	queue_free()

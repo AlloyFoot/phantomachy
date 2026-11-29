@@ -4,4 +4,6 @@
 
 [resource]
 script = ExtResource("1_f1n8n")
+infinite_ammo = true
+reload_time = 2.0
 metadata/_custom_type_script = "uid://dct2tdx66bcoh"

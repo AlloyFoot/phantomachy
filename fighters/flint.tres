@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="FighterData" format=3 uid="uid://crjvdfftwugtg"]
+
+[ext_resource type="Script" uid="uid://d1a3yrwc2q50f" path="res://fighters/fighter_data.gd" id="1_4uvfv"]
+[ext_resource type="SpriteFrames" uid="uid://ce0h4yfo5xoog" path="res://assets/art/characters/flint_frames.tres" id="2_ctkat"]
+
+[resource]
+script = ExtResource("1_4uvfv")
+sprite_frames = ExtResource("2_ctkat")
+metadata/_custom_type_script = "uid://d1a3yrwc2q50f"

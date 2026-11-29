@@ -18,7 +18,7 @@ pistol = ExtResource("2_rkbax")
 knockback_base = 1.2
 knockback_scaling = 0.035
 launch_angle = 42.0
-air_steering = 0.3
+air_steering = 0.5
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=19667745]
 position = Vector2(-4.7683716e-07, 4.7683716e-07)
@@ -44,4 +44,3 @@ offset_top = -60.0
 offset_right = 20.0
 offset_bottom = -37.0
 ellipsis_char = "﷽"
-visible_characters = 10

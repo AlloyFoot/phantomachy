@@ -4,6 +4,8 @@ signal eliminated(player)
 const BULLET_SCENE = preload("res://weapons/bullet.tscn")
 
 @export var player_number: int = 1
+@export var fighter: FighterData
+@export var knockback_taken: float = 1.0
 
 @export var move_speed: float = 350.0
 @export var ground_accel: float = 2500.0
@@ -31,9 +33,11 @@ const BULLET_SCENE = preload("res://weapons/bullet.tscn")
 @export var launch_angle: float = 35.0
 @export var knockback_air_friction: float = 600.0
 @export var knockback_ground_friction: float = 2500.0
+@export var weak_hit_threshold: float = 100.0
+@export var air_steering: float = 0.25
 @export var hitstun_base: float = 0.1
 @export var hitstun_scaling: float = 0.004
-@export var air_steering: float = 0.25
+
 
 var facing: int = 1
 var jumps_left: int = 0
@@ -48,8 +52,12 @@ var ammo: int = 0
 var attack_cooldown: float = 0.0
 var shoot_action: String
 var hitstun_timer: float = 0.0
-var is_jumping: bool = false     # true only during a jump WE started (not a launch)
+var is_jumping: bool = false
 var attack_anim: String = ""
+var reload_timer: float = 0.0
+var last_shot_id: int = -1
+
+const DUPLICATE_TINTS = [Color(1.0, 0.75, 0.75), Color(0.75, 1.0, 0.75), Color(0.8, 0.8, 1.0)]
 
 var left_action: String
 var right_action: String
@@ -62,6 +70,7 @@ var down_action: String
 
 
 func _ready() -> void:
+	apply_fighter()
 	add_to_group("players") 
 	left_action = "p%d_left" % player_number
 	right_action = "p%d_right" % player_number
@@ -70,6 +79,7 @@ func _ready() -> void:
 	shoot_action = "p%d_shoot" % player_number
 	equip_starting_weapon()
 	visual.animation_finished.connect(_on_animation_finished)
+	global_position = get_spawn_position()
 	
 	
 func _physics_process(delta: float) -> void:
@@ -85,7 +95,7 @@ func _physics_process(delta: float) -> void:
 		hitstun_timer -= delta
 	var can_act := hitstun_timer <= 0
 	
-	damage_label.text = "%d%%" % int(damage_percent)
+	update_label()
 	
 	# jump counter & coyote time
 	if is_on_floor():
@@ -150,7 +160,15 @@ func _physics_process(delta: float) -> void:
 
 	# attack
 	attack_cooldown -= delta
-	if can_act and Input.is_action_just_pressed(shoot_action) and attack_cooldown <= 0:
+	if reload_timer > 0:
+		reload_timer -= delta
+		if reload_timer <= 0 and weapon != null:
+			ammo = weapon.max_ammo
+			print("P%d reloaded!" % player_number)
+	var wants_attack := Input.is_action_just_pressed(shoot_action)
+	if weapon != null and weapon.automatic:
+		wants_attack = Input.is_action_pressed(shoot_action)
+	if can_act and wants_attack and attack_cooldown <= 0:
 		attack()
 	
 	var kb_friction := knockback_ground_friction if is_on_floor() else knockback_air_friction
@@ -215,6 +233,8 @@ func respawn() -> void:
 	facing = 1
 	attack_anim = ""
 	visual.play("idle")
+	reload_timer = 0.0
+	last_shot_id = -1
 
 
 func is_invulnerable() -> bool:
@@ -237,13 +257,26 @@ func equip_starting_weapon() -> void:
 		ammo = 0
 
 
+func pick_up_weapon(data: WeaponData) -> void:
+	weapon = data
+	ammo = data.max_ammo
+	reload_timer = 0.0
+	attack_cooldown = 0.0
+
+
+func update_label() -> void:
+	var text := "%d%%" % int(damage_percent)
+	if reload_timer > 0:
+		text += "\nRELOADING"
+	elif weapon != null:
+		text += "\n%s %d" % [weapon.weapon_name, ammo]
+	damage_label.text = text
+
+
 func attack() -> void:
-	var targets := get_enemies_in_reach()
 	if weapon == null:
-		melee(targets, shove_damage, shove_knockback, "shove")
-	elif not targets.is_empty():
-		melee(targets, weapon.melee_damage, weapon.knockback_strength, "pistol-whip")
-	else:
+		melee(get_enemies_in_reach(), shove_damage, shove_knockback, "shove")
+	elif reload_timer <= 0:
 		shoot()
 
 
@@ -274,41 +307,66 @@ func melee(targets: Array, damage: float, knockback_strength: float, attack_name
 func shoot() -> void:
 	attack_cooldown = weapon.cooldown
 	start_attack_anim("shoot")
-	var bullet: Bullet = BULLET_SCENE.instantiate()
-	bullet.direction = Vector2(facing, 0)
-	bullet.speed = weapon.bullet_speed
-	bullet.damage = weapon.damage
-	bullet.knockback_strength = weapon.knockback_strength
-	bullet.shooter = self
-	bullet.position = get_parent().to_local(global_position + Vector2(facing * 30, 0))
-	get_parent().add_child(bullet)
-	
+	var this_shot := randi()
+	for i in weapon.pellets:
+		var angle := 0.0
+		if weapon.pellets > 1:
+			angle = lerp(-weapon.spread_degrees / 2.0, weapon.spread_degrees / 2.0, i / (weapon.pellets - 1.0))
+		else: 
+			angle = randf_range(-weapon.spread_degrees / 2.0, weapon.spread_degrees / 2.0)
+		angle += randf_range(-weapon.angle_jitter, weapon.angle_jitter)
+		var dir := Vector2(facing, 0).rotated(deg_to_rad(angle))
+		var bullet: Bullet = BULLET_SCENE.instantiate()
+		bullet.direction = dir
+		bullet.rotation = dir.angle()
+		bullet.speed = weapon.bullet_speed * randf_range(1.0 - weapon.speed_variance, 1.0 + weapon.speed_variance)
+		bullet.damage = weapon.damage
+		bullet.knockback_strength = weapon.knockback_strength
+		bullet.lifetime = weapon.bullet_lifetime
+		bullet.modulate = weapon.bullet_color
+		bullet.scale = Vector2.ONE * weapon.bullet_scale
+		bullet.shooter = self
+		bullet.shot_id = this_shot
+		bullet.shot_pellets = weapon.pellets
+		bullet.position = get_parent().to_local(global_position + Vector2(facing * 30, 0))
+		get_parent().add_child(bullet)
+	knockback_velocity.x -= facing * weapon.recoil
 	ammo -= 1
-	print("P%d fired. Ammo: %d/%d" % [player_number, ammo, weapon.max_ammo])
 	if ammo <= 0:
-		print("P%d is out of ammo, melee only" % player_number)
-		weapon = null
+		if weapon.infinite_ammo:
+			reload_timer = weapon.reload_time
+		else: 
+			equip_starting_weapon()
 
 
-func take_hit(damage: float, direction: Vector2, knockback_strength: float) -> void:
+func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot_id: int = -1, shot_pellets: int = -1) -> void:
 	if is_invulnerable() or is_out:
 		return
 	damage_percent += damage
 	
 	
-	var power := knockback_strength * (knockback_base + damage_percent * knockback_scaling)
+	var power := knockback_strength * (knockback_base + damage_percent * knockback_scaling) * knockback_taken
 	
 	var side := signf(direction.x)
 	if side == 0:
 		side = 1.0
 
 	var angle := deg_to_rad(launch_angle)
-	velocity.x = 0.0
-	velocity.y = -sin(angle) * power
-	knockback_velocity = Vector2(cos(angle) * side * power, 0)
+	if knockback_strength * shot_pellets < weak_hit_threshold:
+		angle = 0.0
+	var launch_up := -sin(angle) * power
+	var launch_side := Vector2(cos(angle) * side * power, 0)
+	if shot_id != -1 and shot_id == last_shot_id:
+		velocity.y += launch_up
+		knockback_velocity += launch_side
+	else:
+		velocity.x = 0.0
+		velocity.y = launch_up
+		knockback_velocity = launch_side
+	last_shot_id = shot_id
 
 	hitstun_timer = hitstun_base + damage_percent * hitstun_scaling
-	is_jumping = false  # a launch is not a jump, so jump-cut can't shrink it
+	is_jumping = false
 	print("P%d hit! Damage: %.0f%%  launch power: %.0f" % [player_number, damage_percent, power])
 
 
@@ -345,3 +403,44 @@ func start_attack_anim(anim_name: String) -> void:
 func _on_animation_finished() -> void:
 	if visual.animation == attack_anim:
 		attack_anim = "" 
+
+func apply_fighter() -> void:
+	if fighter == null:
+		return
+	
+	move_speed = fighter.move_speed
+	jump_velocity = fighter.jump_velocity
+	max_jumps = fighter.max_jumps
+	gravity = fighter.gravity
+	max_fall_speed = fighter.max_fall_speed
+	knockback_taken = fighter.knockback_taken
+	shove_damage = fighter.shove_damage
+	shove_knockback = fighter.shove_knockback
+	
+	if fighter.sprite_frames != null:
+		visual.sprite_frames = fighter.sprite_frames
+		visual.play("idle")
+	visual.scale = Vector2(fighter.sprite_scale, fighter.sprite_scale)
+	visual.position = fighter.sprite_offset
+	
+	var body_shape: CollisionShape2D = $CollisionShape2D
+	var capsule := body_shape.shape.duplicate() as CapsuleShape2D
+	capsule.radius = fighter.capsule_radius
+	capsule.height = fighter.capsule_height
+	body_shape.shape = capsule
+	
+	var melee_shape: CollisionShape2D = $MeleeArea/CollisionShape2D
+	var rect := melee_shape.shape.duplicate() as RectangleShape2D
+	rect.size = Vector2(fighter.melee_reach, fighter.capsule_height - 10.0)
+	melee_shape.shape = rect
+	melee_area.position.x = fighter.capsule_radius - 10.0 + fighter.melee_reach / 2.0
+	
+	call_deferred("apply_duplicate_tint")
+	
+func apply_duplicate_tint() -> void:
+	var copies_before := 0
+	for other in get_tree().get_nodes_in_group("players"):
+		if other != self and other.fighter == fighter and other.player_number < player_number:
+			copies_before += 1
+	if copies_before > 0:
+		visual.self_modulate = DUPLICATE_TINTS[(copies_before - 1) % DUPLICATE_TINTS.size()]

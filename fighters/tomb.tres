@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="FighterData" format=3 uid="uid://desaja2d7vwsy"]
+
+[ext_resource type="Script" uid="uid://d1a3yrwc2q50f" path="res://fighters/fighter_data.gd" id="1_nk7o1"]
+[ext_resource type="SpriteFrames" uid="uid://yrspivs5cbto" path="res://assets/art/characters/tomb_frames.tres" id="2_yeh55"]
+
+[resource]
+script = ExtResource("1_nk7o1")
+fighter_name = "Tomb"
+sprite_frames = ExtResource("2_yeh55")
+move_speed = 290.0
+jump_velocity = -540.0
+gravity = 1700.0
+max_fall_speed = 760.0
+knockback_taken = 0.8
+shove_damage = 6.0
+shove_knockback = 350.0
+capsule_radius = 26.0
+capsule_height = 64.0
+melee_reach = 44.0
+metadata/_custom_type_script = "uid://d1a3yrwc2q50f"
