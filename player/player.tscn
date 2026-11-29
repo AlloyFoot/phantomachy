@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dvxi8oropb2hm" path="res://player/player.gd" id="1_oul6g"]
 [ext_resource type="Resource" uid="uid://bcdxyste5a1sc" path="res://weapons/pistol.tres" id="2_rkbax"]
+[ext_resource type="SpriteFrames" uid="uid://yrspivs5cbto" path="res://assets/art/characters/flint_frames.tres" id="3_g1dw6"]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_ymhcm"]
 radius = 20.0
@@ -14,11 +15,14 @@ size = Vector2(40, 50)
 collision_layer = 2
 script = ExtResource("1_oul6g")
 pistol = ExtResource("2_rkbax")
+knockback_scaling = 0.035
+launch_angle = 42.0
 
-[node name="Polygon2D" type="Polygon2D" parent="." unique_id=916774257]
-color = Color(0.29411766, 1, 1, 1)
-polygon = PackedVector2Array(-18.920773, 16.886902, -19.416248, -10.093029, -9.928829, -25.632086, 12.422528, -25.246716, 18.845339, -12.529555, 19.102257, 17.143818, 7.6590266, 9.378132, -0.16617541, 21.125957, -12.733841, 8.45642)
-uv = PackedVector2Array(-26.150146, 6.6765423, -26.166645, 2.4034433, -24.764278, 0.9845766, -21.745062, 1.0010751, -20.392189, 2.089973, -20.326195, 6.5115576, -22.28951, 5.1916814, -23.79087, 6.4455633, -25.209736, 5.059694)
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=19667745]
+position = Vector2(-4.7683716e-07, 4.7683716e-07)
+scale = Vector2(0.56249994, 0.56249994)
+sprite_frames = ExtResource("3_g1dw6")
+animation = &"idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1182516212]
 shape = SubResource("CapsuleShape2D_ymhcm")
@@ -30,3 +34,11 @@ collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="MeleeArea" unique_id=1680211672]
 shape = SubResource("RectangleShape2D_ymhcm")
+
+[node name="DamageLabel" type="Label" parent="." unique_id=1045505043]
+offset_left = -20.0
+offset_top = -60.0
+offset_right = 20.0
+offset_bottom = -37.0
+ellipsis_char = "﷽"
+visible_characters = 10

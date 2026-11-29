@@ -161,5 +161,6 @@ p2_super={
 
 [rendering]
 
+textures/canvas_textures/default_texture_filter=0
 rendering_device/driver.windows="d3d12"
-environment/defaults/default_clear_color=Color(0.1053518, 0.087309085, 0.2661636, 1)
+environment/defaults/default_clear_color=Color(0.57783765, 0.65451455, 0.92563725, 1)
