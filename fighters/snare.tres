@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_5wulj")
 fighter_name = "Snare"
+role = "Floater"
 sprite_frames = ExtResource("2_nyer6")
 move_speed = 330.0
 jump_velocity = -560.0

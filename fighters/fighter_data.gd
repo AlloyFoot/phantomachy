@@ -2,6 +2,7 @@ class_name FighterData
 extends Resource
 
 @export var fighter_name: String = "Flint"
+@export var role: String = "All-rounder"
 
 @export_group("Look")
 @export var sprite_frames: SpriteFrames

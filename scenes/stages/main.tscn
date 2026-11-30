@@ -2,11 +2,6 @@
 
 [ext_resource type="Script" uid="uid://bd7fykay6hv5v" path="res://main.gd" id="1_ebgoi"]
 [ext_resource type="PackedScene" uid="uid://cqhc34hay6d8w" path="res://scenes/stages/colosseum.tscn" id="2_qd8w0"]
-[ext_resource type="PackedScene" uid="uid://3mrs7jxipue" path="res://player/player.tscn" id="3_sgy3i"]
-[ext_resource type="Resource" uid="uid://cttau045kmvuk" path="res://fighters/snare.tres" id="4_ysv83"]
-[ext_resource type="Resource" uid="uid://dfam7v5xoionk" path="res://fighters/rush.tres" id="5_buguj"]
-[ext_resource type="Resource" uid="uid://desaja2d7vwsy" path="res://fighters/tomb.tres" id="6_0vj5g"]
-[ext_resource type="Resource" uid="uid://crjvdfftwugtg" path="res://fighters/flint.tres" id="7_yy8sh"]
 [ext_resource type="Script" uid="uid://fj2uwnfbowl" path="res://pickups/weapon_spawner.gd" id="8_buguj"]
 [ext_resource type="Script" uid="uid://dct2tdx66bcoh" path="res://weapons/weapon_data.gd" id="9_vlpef"]
 [ext_resource type="Resource" uid="uid://cpswmvpe6cpqp" path="res://weapons/smg.tres" id="10_oxb4b"]
@@ -18,25 +13,6 @@
 script = ExtResource("1_ebgoi")
 
 [node name="Colosseum" parent="." unique_id=822249924 instance=ExtResource("2_qd8w0")]
-
-[node name="Player" parent="." unique_id=1665840665 instance=ExtResource("3_sgy3i")]
-position = Vector2(859, 285)
-fighter = ExtResource("4_ysv83")
-
-[node name="Player2" parent="." unique_id=207684262 instance=ExtResource("3_sgy3i")]
-position = Vector2(325, 284)
-player_number = 2
-fighter = ExtResource("5_buguj")
-
-[node name="Player3" parent="." unique_id=2112442473 instance=ExtResource("3_sgy3i")]
-position = Vector2(346, 432)
-player_number = 3
-fighter = ExtResource("6_0vj5g")
-
-[node name="Player4" parent="." unique_id=314598586 instance=ExtResource("3_sgy3i")]
-position = Vector2(814, 433)
-player_number = 4
-fighter = ExtResource("7_yy8sh")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1768012741]
 position = Vector2(576, 324)

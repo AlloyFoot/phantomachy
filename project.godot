@@ -11,9 +11,13 @@ config_version=5
 [application]
 
 config/name="Phantomachy"
-run/main_scene="uid://l2sa5o4oqljx"
+run/main_scene="uid://dbtcbnc5k2isq"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
+
+[autoload]
+
+Game="*uid://cf5s6k6k38nui"
 
 [display]
 

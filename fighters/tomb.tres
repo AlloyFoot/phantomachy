@@ -6,6 +6,7 @@
 [resource]
 script = ExtResource("1_nk7o1")
 fighter_name = "Tomb"
+role = "Heavyweight"
 sprite_frames = ExtResource("2_yeh55")
 move_speed = 290.0
 jump_velocity = -540.0
