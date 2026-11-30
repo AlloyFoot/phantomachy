@@ -1,0 +1,174 @@
+extends CanvasLayer
+
+var cards := []
+var results_open := false
+var results_choice := 0
+var results_delay := 0.0
+var option_labels := []
+
+func setup(players: Array) -> void:
+	var row := HBoxContainer.new()
+	add_child(row)
+	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	row.offset_top = -120
+	row.offset_bottom = -10
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 12)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	
+	for p in players:
+		var color: Color = Game.PLAYER_COLORS[p.player_number - 1]
+		var panel := PanelContainer.new()
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color(0, 0, 0, 0.6)
+		style.set_corner_radius_all(8)
+		style.set_content_margin_all(8)
+		panel.add_theme_stylebox_override("panel", style)
+		panel.custom_minimum_size = Vector2(170, 0)
+		row.add_child(panel)
+		
+		var box := VBoxContainer.new()
+		panel.add_child(box)
+		var tape := ColorRect.new()
+		tape.color = color
+		tape.custom_minimum_size = Vector2(0, 6)
+		box.add_child(tape)
+		
+		var top := HBoxContainer.new()
+		box.add_child(top)
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(28, 28)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		var anims: PackedStringArray = p.fighter.sprite_frames.get_animation_names()
+		if anims.size() > 0:
+			icon.texture = p.fighter.sprite_frames.get_frame_texture(anims[0], 0)
+		top.add_child(icon)
+		var name_label := make_label("P%d %s" % [p.player_number, p.fighter.fighter_name], 16)
+		name_label.add_theme_color_override("font_color", color)
+		top.add_child(name_label)
+		
+		var percent := make_label("0%", 36)
+		box.add_child(percent)
+
+		var dot_row := HBoxContainer.new()
+		dot_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		box.add_child(dot_row)
+		var dots := []
+		for d in p.stocks:
+			var dot := ColorRect.new()
+			dot.color = color
+			dot.custom_minimum_size = Vector2(10, 10)
+			dot_row.add_child(dot)
+			dots.append(dot)
+
+		cards.append({"player": p, "panel": panel, "percent": percent, "dots": dots})
+
+
+func _process(delta: float) -> void:
+	for c in cards:
+		var p = c["player"]
+		c["percent"].text = "%d%%" % int(p.damage_percent)
+		var heat := clampf(p.damage_percent / 150.0, 0.0, 1.0)
+		c["percent"].add_theme_color_override("font_color", Color.WHITE.lerp(Color("ff3030"), heat))
+		for d in c["dots"].size():
+			c["dots"][d].visible = d < p.stocks
+		c["panel"].modulate.a = 0.35 if p.is_out else 1.0
+	if results_open:
+		handle_results_input(delta)
+
+
+func run_countdown(fighter_count: int) -> void:
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.5)
+	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var banner := make_label("%d fighters  /  %s" % [fighter_count, Game.STAGE_NAME], 28)
+	dim.add_child(banner)
+	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	banner.offset_top = 20
+	banner.offset_bottom = 60
+
+	var big := make_label("", 120)
+	big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	dim.add_child(big)
+	big.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	for n in [3, 2, 1]:
+		big.text = str(n)
+		await get_tree().create_timer(0.8).timeout
+	big.text = "FIGHT!"
+	dim.color.a = 0.0
+	Game.match_started = true
+	await get_tree().create_timer(0.6).timeout
+	dim.queue_free()
+
+
+func show_results(winner) -> void:
+	if results_open:
+		return
+	results_open = true
+	Game.match_started = false
+	results_delay = 1.0
+
+	var dim := ColorRect.new()
+	dim.color = Color(0, 0, 0, 0.6)
+	add_child(dim)
+	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var box := VBoxContainer.new()
+	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override("separation", 16)
+	dim.add_child(box)
+	box.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	var title := make_label("Draw!", 64)
+	if winner != null:
+		title.text = "%s (P%d) wins!" % [winner.fighter.fighter_name, winner.player_number]
+		title.add_theme_color_override("font_color", Game.PLAYER_COLORS[winner.player_number - 1])
+	box.add_child(title)
+	for t in ["Rematch", "Back to select"]:
+		var l := make_label(t, 32)
+		box.add_child(l)
+		option_labels.append(l)
+	box.add_child(make_label("Jump/Down: choose   -   Shoot or Enter: confirm", 18))
+	update_results_highlight()
+
+
+func handle_results_input(delta: float) -> void:
+	results_delay -= delta
+	if results_delay > 0.0:
+		return
+	for n in range(1, 5):
+		if Input.is_action_just_pressed("p%d_jump" % n) or Input.is_action_just_pressed("p%d_down" % n):
+			results_choice = 1 - results_choice
+			update_results_highlight()
+		if Input.is_action_just_pressed("p%d_shoot" % n):
+			confirm_results()
+			return
+	if Input.is_action_just_pressed("ui_accept"):
+		confirm_results()
+
+
+func update_results_highlight() -> void:
+	for i in option_labels.size():
+		var selected := i == results_choice
+		option_labels[i].modulate = Color.WHITE if selected else Color(1, 1, 1, 0.4)
+		option_labels[i].text = ("> %s <" if selected else "%s") % ["Rematch", "Back to select"][i]
+
+
+func confirm_results() -> void:
+	results_open = false
+	if results_choice == 0:
+		get_tree().reload_current_scene()    # same Game.setup, fresh match
+	else:
+		get_tree().change_scene_to_file("res://ui/character_select.tscn")
+
+
+func make_label(text: String, size: int) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.add_theme_font_size_override("font_size", size)
+	return l

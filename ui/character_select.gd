@@ -11,6 +11,9 @@ var fighter_cards := []
 var fighter_tags := []
 var slots := []                  # one Dictionary of labels per player
 var status_label: Label
+var settings_open := false
+var settings_panel: PanelContainer
+var settings_label: Label
 
 
 func _ready() -> void:
@@ -25,6 +28,18 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if Input.is_action_just_pressed("ui_cancel"):   # Esc
+		settings_open = not settings_open
+		settings_panel.visible = settings_open
+		start_timer = -1.0
+	if settings_open:
+		if Input.is_action_just_pressed("ui_left"):
+			Game.stocks = max(1, Game.stocks - 1)
+		if Input.is_action_just_pressed("ui_right"):
+			Game.stocks = min(9, Game.stocks + 1)
+		settings_label.text = "SETTINGS\n\nLives:  < %d >\n\nLeft/Right change  -  Esc close" % Game.stocks
+		return   # nobody joins or picks while the panel is open
+
 	for i in 4:
 		var p := "p%d_" % (i + 1)
 		if not joined[i]:
@@ -204,7 +219,14 @@ func build_ui() -> void:
 		slot["card"] = card
 		slots.append(slot)
 
-	col.add_child(make_label("Join: any of your direction keys  -  Left/Right: choose  -  Shoot: lock in  -  Down: back", 14))
+	col.add_child(make_label("Join: any of your direction keys  -  Left/Right: choose  -  Shoot: lock in  -  Down: back  -  Esc: settings", 14))
+
+	settings_panel = make_panel(Color("101018"))
+	add_child(settings_panel)
+	settings_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	settings_label = make_label("", 26)
+	settings_panel.add_child(settings_label)
+	settings_panel.hide()
 
 
 func make_label(text: String, size: int) -> Label:

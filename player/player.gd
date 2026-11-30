@@ -37,6 +37,7 @@ const BULLET_SCENE = preload("res://weapons/bullet.tscn")
 @export var air_steering: float = 0.25
 @export var hitstun_base: float = 0.1
 @export var hitstun_scaling: float = 0.004
+@export var tag_height := 90.0
 
 
 var facing: int = 1
@@ -72,6 +73,7 @@ var down_action: String
 func _ready() -> void:
 	apply_fighter()
 	add_to_group("players") 
+	add_player_tag()
 	left_action = "p%d_left" % player_number
 	right_action = "p%d_right" % player_number
 	jump_action = "p%d_jump" % player_number
@@ -93,7 +95,7 @@ func _physics_process(delta: float) -> void:
 	# hitstun
 	if hitstun_timer > 0:
 		hitstun_timer -= delta
-	var can_act := hitstun_timer <= 0
+	var can_act := hitstun_timer <= 0 and Game.match_started
 	
 	update_label()
 	
@@ -265,11 +267,11 @@ func pick_up_weapon(data: WeaponData) -> void:
 
 
 func update_label() -> void:
-	var text := "%d%%" % int(damage_percent)
+	var text := ""
 	if reload_timer > 0:
-		text += "\nRELOADING"
+		text = "RELOADING"
 	elif weapon != null:
-		text += "\n%s %d" % [weapon.weapon_name, ammo]
+		text = "%s %d" % [weapon.weapon_name, ammo]
 	damage_label.text = text
 
 
@@ -352,7 +354,8 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot
 		side = 1.0
 
 	var angle := deg_to_rad(launch_angle)
-	if knockback_strength * shot_pellets < weak_hit_threshold:
+	var pellets := maxi(shot_pellets, 1)
+	if knockback_strength * pellets < weak_hit_threshold:
 		angle = 0.0
 	var launch_up := -sin(angle) * power
 	var launch_side := Vector2(cos(angle) * side * power, 0)
@@ -444,3 +447,21 @@ func apply_duplicate_tint() -> void:
 			copies_before += 1
 	if copies_before > 0:
 		visual.self_modulate = DUPLICATE_TINTS[(copies_before - 1) % DUPLICATE_TINTS.size()]
+
+
+func add_player_tag() -> void:
+	var color: Color = Game.PLAYER_COLORS[player_number - 1]
+	var tag := Node2D.new()
+	tag.position = Vector2(0, -tag_height)
+	add_child(tag)
+	var label := Label.new()
+	label.text = "P%d" % player_number
+	label.position = Vector2(-12, -26)
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 4)
+	tag.add_child(label)
+	var arrow := Polygon2D.new()   # small downward triangle
+	arrow.polygon = PackedVector2Array([Vector2(-6, 0), Vector2(6, 0), Vector2(0, 8)])
+	arrow.color = color
+	tag.add_child(arrow)
