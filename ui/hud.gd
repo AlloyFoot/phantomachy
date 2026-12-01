@@ -50,6 +50,9 @@ func setup(players: Array) -> void:
 		
 		var percent := make_label("0%", 36)
 		box.add_child(percent)
+		var weapon_line := make_label("", 14)
+		weapon_line.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
+		box.add_child(weapon_line)
 
 		var dot_row := HBoxContainer.new()
 		dot_row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -62,7 +65,7 @@ func setup(players: Array) -> void:
 			dot_row.add_child(dot)
 			dots.append(dot)
 
-		cards.append({"player": p, "panel": panel, "percent": percent, "dots": dots})
+		cards.append({"player": p, "panel": panel, "percent": percent, "dots": dots, "weapon": weapon_line})
 
 
 func _process(delta: float) -> void:
@@ -71,6 +74,12 @@ func _process(delta: float) -> void:
 		c["percent"].text = "%d%%" % int(p.damage_percent)
 		var heat := clampf(p.damage_percent / 150.0, 0.0, 1.0)
 		c["percent"].add_theme_color_override("font_color", Color.WHITE.lerp(Color("ff3030"), heat))
+		if p.reload_timer > 0:
+			c["weapon"].text = "RELOADING"
+		elif p.weapon != null:
+			c["weapon"].text = "%s %d" % [p.weapon.weapon_name, p.ammo]
+		else:
+			c["weapon"].text = ""
 		for d in c["dots"].size():
 			c["dots"][d].visible = d < p.stocks
 		c["panel"].modulate.a = 0.35 if p.is_out else 1.0

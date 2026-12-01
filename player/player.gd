@@ -37,7 +37,7 @@ const BULLET_SCENE = preload("res://weapons/bullet.tscn")
 @export var air_steering: float = 0.25
 @export var hitstun_base: float = 0.1
 @export var hitstun_scaling: float = 0.004
-@export var tag_height := 90.0
+@export var tag_height := 30.0
 
 
 var facing: int = 1
@@ -67,7 +67,6 @@ var down_action: String
 
 @onready var visual: AnimatedSprite2D = $AnimatedSprite2D
 @onready var melee_area: Area2D = $MeleeArea
-@onready var damage_label: Label = $DamageLabel
 
 
 func _ready() -> void:
@@ -96,8 +95,6 @@ func _physics_process(delta: float) -> void:
 	if hitstun_timer > 0:
 		hitstun_timer -= delta
 	var can_act := hitstun_timer <= 0 and Game.match_started
-	
-	update_label()
 	
 	# jump counter & coyote time
 	if is_on_floor():
@@ -264,15 +261,6 @@ func pick_up_weapon(data: WeaponData) -> void:
 	ammo = data.max_ammo
 	reload_timer = 0.0
 	attack_cooldown = 0.0
-
-
-func update_label() -> void:
-	var text := ""
-	if reload_timer > 0:
-		text = "RELOADING"
-	elif weapon != null:
-		text = "%s %d" % [weapon.weapon_name, ammo]
-	damage_label.text = text
 
 
 func attack() -> void:
