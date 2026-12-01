@@ -46,6 +46,15 @@ var coyote_timer: float = 0.0
 var jump_buffer_timer: float = 0.0
 var knockback_velocity: Vector2 = Vector2.ZERO
 var damage_percent: float = 0.0
+
+@export var super_max: float = 100.0
+@export var super_gain_dealt: float = 1.0
+@export var super_gain_taken: float = 0.33
+var super_meter: float = 0.0
+
+func add_super(amount: float) -> void:
+	super_meter = min(super_meter + amount, super_max)
+
 var invuln_timer: float = 0.0
 var is_out: bool = false
 var weapon: WeaponData = null
@@ -169,6 +178,9 @@ func _physics_process(delta: float) -> void:
 		wants_attack = Input.is_action_pressed(shoot_action)
 	if can_act and wants_attack and attack_cooldown <= 0:
 		attack()
+	if can_act and Input.is_action_just_pressed("p%d_super" % player_number) and super_meter >= super_max:
+		print("P%d SUPER!" % player_number)
+		super_meter = 0.0
 	
 	var kb_friction := knockback_ground_friction if is_on_floor() else knockback_air_friction
 	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, kb_friction * delta)
@@ -290,7 +302,8 @@ func melee(targets: Array, damage: float, knockback_strength: float, attack_name
 	start_attack_anim("punch")
 	print("P%d used %s (%d target(s))" % [player_number, attack_name, targets.size()])
 	for target in targets:
-		target.take_hit(damage, Vector2(facing, 0), knockback_strength)
+		if target.take_hit(damage, Vector2(facing, 0), knockback_strength):
+			add_super(damage * super_gain_dealt)
 
 
 
@@ -329,11 +342,11 @@ func shoot() -> void:
 			equip_starting_weapon()
 
 
-func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot_id: int = -1, shot_pellets: int = -1) -> void:
+func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot_id: int = -1, shot_pellets: int = -1) -> bool:
 	if is_invulnerable() or is_out:
-		return
+		return false
 	damage_percent += damage
-	
+	add_super(damage * super_gain_taken)	
 	
 	var power := knockback_strength * (knockback_base + damage_percent * knockback_scaling) * knockback_taken
 	
@@ -359,6 +372,7 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot
 	hitstun_timer = hitstun_base + damage_percent * hitstun_scaling
 	is_jumping = false
 	print("P%d hit! Damage: %.0f%%  launch power: %.0f" % [player_number, damage_percent, power])
+	return true
 
 
 func update_animation() -> void:

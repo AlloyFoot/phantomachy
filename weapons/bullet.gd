@@ -29,5 +29,6 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.has_method("take_hit"):
 		if body.is_invulnerable():
 			return
-		body.take_hit(damage, direction, knockback_strength, shot_id, shot_pellets)
+		if body.take_hit(damage, direction, knockback_strength, shot_id, shot_pellets) and is_instance_valid(shooter):
+			shooter.add_super(damage * shooter.super_gain_dealt)
 	queue_free()

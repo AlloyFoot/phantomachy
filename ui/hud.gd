@@ -53,7 +53,14 @@ func setup(players: Array) -> void:
 		var weapon_line := make_label("", 14)
 		weapon_line.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75))
 		box.add_child(weapon_line)
-
+		
+		var bar := ProgressBar.new()
+		bar.show_percentage = false
+		bar.custom_minimum_size = Vector2(0, 8)
+		bar.max_value = p.super_max
+		bar.modulate = color
+		box.add_child(bar)
+		
 		var dot_row := HBoxContainer.new()
 		dot_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		box.add_child(dot_row)
@@ -65,12 +72,15 @@ func setup(players: Array) -> void:
 			dot_row.add_child(dot)
 			dots.append(dot)
 
-		cards.append({"player": p, "panel": panel, "percent": percent, "dots": dots, "weapon": weapon_line})
+		cards.append({"player": p, "panel": panel, "percent": percent, "dots": dots, "weapon": weapon_line, "bar": bar, "color": color})
 
 
 func _process(delta: float) -> void:
 	for c in cards:
 		var p = c["player"]
+		c["bar"].value = p.super_meter
+		var full: bool = p.super_meter >= p.super_max
+		c["bar"].modulate = Color.WHITE if full and Time.get_ticks_msec() / 150 % 2 == 0 else c["color"]
 		c["percent"].text = "%d%%" % int(p.damage_percent)
 		var heat := clampf(p.damage_percent / 150.0, 0.0, 1.0)
 		c["percent"].add_theme_color_override("font_color", Color.WHITE.lerp(Color("ff3030"), heat))
