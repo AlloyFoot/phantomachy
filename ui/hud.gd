@@ -119,6 +119,7 @@ func show_results(winner) -> void:
 	if results_open:
 		return
 	results_open = true
+	option_labels.clear()
 	Game.match_started = false
 	results_delay = 1.0
 
@@ -168,7 +169,6 @@ func update_results_highlight() -> void:
 
 
 func confirm_results() -> void:
-	results_open = false
 	if results_choice == 0:
 		get_tree().reload_current_scene()    # same Game.setup, fresh match
 	else:

@@ -229,11 +229,11 @@ func build_ui() -> void:
 	settings_panel.hide()
 
 
-func make_label(text: String, size: int) -> Label:
+func make_label(text: String, font_size: int) -> Label:
 	var l := Label.new()
 	l.text = text
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_font_size_override("font_size", font_size)
 	return l
 
 

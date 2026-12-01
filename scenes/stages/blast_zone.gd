@@ -5,5 +5,6 @@ func _ready() -> void:
 
 
 func _on_body_exited(body: Node2D) -> void:
+	if not Game.match_started: return
 	if body.has_method("ko"):
 		body.ko()
