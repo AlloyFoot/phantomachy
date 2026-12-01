@@ -10,7 +10,7 @@ func setup(players: Array) -> void:
 	var row := HBoxContainer.new()
 	add_child(row)
 	row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	row.offset_top = -120
+	row.offset_top = -150
 	row.offset_bottom = -10
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 12)

@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://bd7fykay6hv5v" path="res://main.gd" id="1_ebgoi"]
 [ext_resource type="PackedScene" uid="uid://cqhc34hay6d8w" path="res://scenes/stages/colosseum.tscn" id="2_qd8w0"]
+[ext_resource type="Script" uid="uid://6yoqtiejsbum" path="res://camera/group_camera.gd" id="3_yy8sh"]
 [ext_resource type="Script" uid="uid://fj2uwnfbowl" path="res://pickups/weapon_spawner.gd" id="8_buguj"]
 [ext_resource type="Script" uid="uid://bmtuokdu7ma1n" path="res://ui/hud.gd" id="9_0vj5g"]
 [ext_resource type="Script" uid="uid://dct2tdx66bcoh" path="res://weapons/weapon_data.gd" id="9_vlpef"]
@@ -17,12 +18,13 @@ script = ExtResource("1_ebgoi")
 
 [node name="Camera2D" type="Camera2D" parent="." unique_id=1768012741]
 position = Vector2(576, 324)
+script = ExtResource("3_yy8sh")
 
 [node name="WeaponSpawner" type="Node2D" parent="." unique_id=1363912228]
 script = ExtResource("8_buguj")
 pool = Array[ExtResource("9_vlpef")]([ExtResource("10_oxb4b"), ExtResource("11_kadb8"), ExtResource("12_vo2ba"), ExtResource("13_tbxpw")])
-spawn_x_min = 576.0
-spawn_x_max = 324.0
+spawn_x_min = 250.0
+spawn_x_max = 900.0
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=992570413]
 script = ExtResource("9_0vj5g")
