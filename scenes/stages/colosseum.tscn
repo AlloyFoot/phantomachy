@@ -5,7 +5,7 @@
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_jyk7v"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_20vcf"]
-size = Vector2(1850, 1200)
+size = Vector2(4000, 2500)
 
 [node name="Colosseum" type="Node2D" unique_id=822249924]
 
@@ -126,6 +126,6 @@ script = ExtResource("1_gpvjw")
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BlastZone" unique_id=1035983963]
-position = Vector2(576, 250)
+position = Vector2(576, -150)
 shape = SubResource("RectangleShape2D_20vcf")
 metadata/_edit_lock_ = true

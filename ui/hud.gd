@@ -72,7 +72,8 @@ func setup(players: Array) -> void:
 			dot_row.add_child(dot)
 			dots.append(dot)
 
-		cards.append({"player": p, "panel": panel, "percent": percent, "dots": dots, "weapon": weapon_line, "bar": bar, "color": color})
+		var arrow := make_arrow(p.player_number, color)
+		cards.append({"player": p, "panel": panel, "percent": percent, "dots": dots, "weapon": weapon_line, "bar": bar, "color": color, "arrow": arrow})
 
 
 func _process(delta: float) -> void:
@@ -93,8 +94,77 @@ func _process(delta: float) -> void:
 		for d in c["dots"].size():
 			c["dots"][d].visible = d < p.stocks
 		c["panel"].modulate.a = 0.35 if p.is_out else 1.0
+		update_arrow(c["arrow"], p)
 	if results_open:
 		handle_results_input(delta)
+
+
+# --- Off-screen arrows (like Smash's bubbles) ---
+const ARROW_MARGIN := 40.0      # how far from the screen edge arrows sit
+const ARROW_HUD_HEIGHT := 170.0 # keep arrows above the HUD cards
+const ARROW_SIZE := 20.0        # triangle length in pixels
+const ARROW_FAR := 800.0        # distance (px) at which the arrow is smallest
+const ARROW_MIN_SCALE := 0.6
+
+
+# Builds one arrow: a holder Node2D with an outline, a coloured triangle and a "P#" label.
+func make_arrow(number: int, color: Color) -> Node2D:
+	var holder := Node2D.new()
+	holder.visible = false
+	add_child(holder)
+	# Triangle pointing right (+x). We rotate it later to face the player.
+	var s := ARROW_SIZE
+	var tri := PackedVector2Array([Vector2(s * 0.6, 0), Vector2(-s * 0.4, -s * 0.5), Vector2(-s * 0.4, s * 0.5)])
+	var outline := Polygon2D.new()
+	outline.name = "Outline"
+	outline.polygon = tri
+	outline.color = Color.BLACK
+	outline.scale = Vector2(1.4, 1.4) # slightly bigger, so it shows as a dark border
+	holder.add_child(outline)
+	var fill := Polygon2D.new()
+	fill.name = "Fill"
+	fill.polygon = tri
+	fill.color = color
+	holder.add_child(fill)
+	var label := make_label("P%d" % number, 14)
+	label.name = "Tag"
+	label.add_theme_color_override("font_color", color)
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 4)
+	label.size = Vector2(40, 20)
+	holder.add_child(label)
+	return holder
+
+
+# Shows the arrow at the screen edge if the player is off-screen, hides it otherwise.
+func update_arrow(arrow: Node2D, p) -> void:
+	if p.is_out or not p.visible:
+		arrow.visible = false
+		return
+	var screen := get_viewport().get_visible_rect().size
+	var pos: Vector2 = get_viewport().get_canvas_transform() * p.global_position
+	var inside := Rect2(Vector2(ARROW_MARGIN, ARROW_MARGIN), screen - Vector2(ARROW_MARGIN, ARROW_MARGIN) * 2)
+	if inside.has_point(pos):
+		arrow.visible = false
+		return
+	arrow.visible = true
+	# Clamp to the edge, staying above the HUD cards.
+	var edge := Vector2(
+		clampf(pos.x, ARROW_MARGIN, screen.x - ARROW_MARGIN),
+		clampf(pos.y, ARROW_MARGIN, screen.y - ARROW_HUD_HEIGHT))
+	arrow.position = edge
+	# Point the triangle at the player (only the triangles rotate, so the label stays upright).
+	var dir := (pos - edge).normalized()
+	if dir == Vector2.ZERO:
+		dir = (pos - screen / 2).normalized()
+	arrow.get_node("Outline").rotation = dir.angle()
+	arrow.get_node("Fill").rotation = dir.angle()
+	# Shrink the arrow the farther away the player is.
+	var t := clampf(pos.distance_to(edge) / ARROW_FAR, 0.0, 1.0)
+	arrow.scale = Vector2.ONE * lerpf(1.0, ARROW_MIN_SCALE, t)
+	# Put the label on the side away from the player (toward the screen).
+	var tag: Label = arrow.get_node("Tag")
+	tag.position = -dir * 26 - tag.size / 2
 
 
 func run_countdown(fighter_count: int) -> void:
@@ -180,7 +250,7 @@ func update_results_highlight() -> void:
 
 func confirm_results() -> void:
 	if results_choice == 0:
-		get_tree().reload_current_scene()    # same Game.setup, fresh match
+		get_tree().reload_current_scene()
 	else:
 		get_tree().change_scene_to_file("res://ui/character_select.tscn")
 

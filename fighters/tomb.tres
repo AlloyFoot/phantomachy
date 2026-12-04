@@ -18,4 +18,6 @@ shove_knockback = 350.0
 capsule_radius = 26.0
 capsule_height = 64.0
 melee_reach = 44.0
+super_name = "Shield Quake"
+super_windup_frames = 2
 metadata/_custom_type_script = "uid://d1a3yrwc2q50f"

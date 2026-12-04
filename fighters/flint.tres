@@ -6,4 +6,5 @@
 [resource]
 script = ExtResource("1_4uvfv")
 sprite_frames = ExtResource("2_ctkat")
+super_name = "Frost Wave"
 metadata/_custom_type_script = "uid://d1a3yrwc2q50f"

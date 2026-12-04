@@ -25,3 +25,7 @@ extends Resource
 @export var capsule_radius: float = 20.0
 @export var capsule_height: float = 60.0
 @export var melee_reach: float = 40.0
+
+@export_group("Super")
+@export var super_name: String = "Super"
+@export var super_windup_frames: int = 4

@@ -3,13 +3,13 @@ extends Control
 const CARD_BG := Color("2a2a40")
 
 var joined := [false, false, false, false]
-var choice := [0, 1, 2, 3]       # which fighter each player is hovering
+var choice := [0, 1, 2, 3] 
 var locked := [false, false, false, false]
-var start_timer := -1.0          # -1 means "not counting down"
+var start_timer := -1.0
 
 var fighter_cards := []
 var fighter_tags := []
-var slots := []                  # one Dictionary of labels per player
+var slots := []
 var status_label: Label
 var settings_open := false
 var settings_panel: PanelContainer
@@ -18,7 +18,6 @@ var settings_label: Label
 
 func _ready() -> void:
 	Game.match_started = false
-	# Coming back from a match: keep who joined and what they picked
 	for entry in Game.setup:
 		var i: int = entry["player_number"] - 1
 		joined[i] = true
@@ -28,7 +27,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	if Input.is_action_just_pressed("ui_cancel"):   # Esc
+	if Input.is_action_just_pressed("ui_cancel"):
 		settings_open = not settings_open
 		settings_panel.visible = settings_open
 		start_timer = -1.0
@@ -38,8 +37,8 @@ func _process(delta: float) -> void:
 		if Input.is_action_just_pressed("ui_right"):
 			Game.stocks = min(9, Game.stocks + 1)
 		settings_label.text = "SETTINGS\n\nLives:  < %d >\n\nLeft/Right change  -  Esc close" % Game.stocks
-		return   # nobody joins or picks while the panel is open
-
+		return
+	
 	for i in 4:
 		var p := "p%d_" % (i + 1)
 		if not joined[i]:
@@ -66,8 +65,7 @@ func _process(delta: float) -> void:
 			elif Input.is_action_just_pressed(p + "down"):
 				joined[i] = false
 				refresh()
-
-	# Auto-start: 3 seconds after everyone is locked; any un-lock cancels it
+	
 	if can_start():
 		if start_timer < 0.0:
 			start_timer = 3.0
@@ -202,7 +200,7 @@ func build_ui() -> void:
 		var box := VBoxContainer.new()
 		box.add_theme_constant_override("separation", 6)
 		card.add_child(box)
-		var tape := ColorRect.new()   # the coloured "tape" strip
+		var tape := ColorRect.new()
 		tape.color = Game.PLAYER_COLORS[i]
 		tape.custom_minimum_size = Vector2(0, 10)
 		box.add_child(tape)

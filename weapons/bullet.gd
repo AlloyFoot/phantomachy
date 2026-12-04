@@ -8,6 +8,8 @@ var knockback_strength: float = 0.0
 var shooter: Node = null
 var shot_id: int = -1
 var shot_pellets: int = 1
+var pierce: bool = false    # true = passes through players
+var already_hit: Array = [] # players this bullet already hit
 
 @export var lifetime: float = 1.5
 
@@ -29,6 +31,12 @@ func _on_body_entered(body: Node2D) -> void:
 	if body.has_method("take_hit"):
 		if body.is_invulnerable():
 			return
+		if body in already_hit:
+			return
+		already_hit.append(body)
 		if body.take_hit(damage, direction, knockback_strength, shot_id, shot_pellets) and is_instance_valid(shooter):
 			shooter.add_super(damage * shooter.super_gain_dealt)
+		if not pierce:
+			queue_free()
+		return
 	queue_free()

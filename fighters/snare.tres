@@ -16,4 +16,5 @@ max_fall_speed = 550.0
 knockback_taken = 1.1
 shove_knockback = 230.0
 capsule_radius = 15.0
+super_name = "Root Whip"
 metadata/_custom_type_script = "uid://d1a3yrwc2q50f"

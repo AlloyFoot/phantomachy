@@ -18,6 +18,7 @@ const FIGHTERS := [
 
 const STAGE_NAME := "Colosseum"
 
-var setup: Array = []          # e.g. [{"player_number": 1, "fighter": <FighterData>}, ...]
+var setup: Array = []
 var stocks := 3
 var match_started := false
+var last_freeze_time: float = -10.0

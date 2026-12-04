@@ -29,12 +29,12 @@ const BULLET_SCENE = preload("res://weapons/bullet.tscn")
 @export var shove_knockback: float = 250.0 
 @export var melee_cooldown: float = 0.4
 @export var knockback_base: float = 1.0
-@export var knockback_scaling: float = 0.05
+@export var knockback_scaling: float = 0.03
 @export var launch_angle: float = 35.0
 @export var knockback_air_friction: float = 600.0
 @export var knockback_ground_friction: float = 2500.0
 @export var weak_hit_threshold: float = 100.0
-@export var air_steering: float = 0.25
+@export var air_steering: float = 0.4
 @export var hitstun_base: float = 0.1
 @export var hitstun_scaling: float = 0.004
 @export var tag_height := 30.0
@@ -51,6 +51,11 @@ var damage_percent: float = 0.0
 @export var super_gain_dealt: float = 1.0
 @export var super_gain_taken: float = 0.33
 var super_meter: float = 0.0
+var is_super: bool = false
+var super_attack_done: bool = false
+var is_freezing: bool = false
+var super_dim: ColorRect = null
+var saved_z: int = 0
 
 func add_super(amount: float) -> void:
 	super_meter = min(super_meter + amount, super_max)
@@ -63,6 +68,7 @@ var attack_cooldown: float = 0.0
 var shoot_action: String
 var hitstun_timer: float = 0.0
 var is_jumping: bool = false
+var launched: bool = false
 var attack_anim: String = ""
 var reload_timer: float = 0.0
 var last_shot_id: int = -1
@@ -104,21 +110,32 @@ func _physics_process(delta: float) -> void:
 	if hitstun_timer > 0:
 		hitstun_timer -= delta
 	var can_act := hitstun_timer <= 0 and Game.match_started
+	if is_super:
+		velocity = Vector2.ZERO
+		if not super_attack_done and visual.frame >=fighter.super_windup_frames:
+			super_attack_done = true
+			end_freeze()
+			do_super_attack()
+		return
 	
 	# jump counter & coyote time
-	if is_on_floor():
+	# is_on_floor() is stale right after a hit (from last frame's move_and_slide),
+	# so don't count as grounded while moving upward or launched gets cleared
+	if is_on_floor() and velocity.y >= 0:
 		jumps_left = max_jumps
 		coyote_timer = coyote_time
 		is_jumping = false
+		launched = false
 	else:
 		coyote_timer -= delta
-		if coyote_timer <= 0 and jumps_left == max_jumps:
+		if coyote_timer <= 0 and jumps_left == max_jumps and not launched:
 			jumps_left = max_jumps - 1
 	
 	# jump buffer
-	if can_act and Input.is_action_just_pressed(jump_action):
+	# presses during hitstun are remembered (timer paused) and fire when hitstun ends
+	if Game.match_started and Input.is_action_just_pressed(jump_action):
 		jump_buffer_timer = jump_buffer_time
-	else:
+	elif hitstun_timer <= 0:
 		jump_buffer_timer -= delta
 	
 	# gravity
@@ -179,8 +196,8 @@ func _physics_process(delta: float) -> void:
 	if can_act and wants_attack and attack_cooldown <= 0:
 		attack()
 	if can_act and Input.is_action_just_pressed("p%d_super" % player_number) and super_meter >= super_max:
-		print("P%d SUPER!" % player_number)
-		super_meter = 0.0
+		start_super()
+		return
 	
 	var kb_friction := knockback_ground_friction if is_on_floor() else knockback_air_friction
 	knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, kb_friction * delta)
@@ -241,15 +258,19 @@ func respawn() -> void:
 	equip_starting_weapon()
 	hitstun_timer = 0.0
 	is_jumping = false
+	launched = false
 	facing = 1
 	attack_anim = ""
 	visual.play("idle")
 	reload_timer = 0.0
 	last_shot_id = -1
+	is_super = false
+	super_attack_done = false
+	end_freeze()
 
 
 func is_invulnerable() -> bool:
-	return invuln_timer > 0
+	return invuln_timer > 0 or is_super
 
 
 func get_spawn_position() -> Vector2:
@@ -371,6 +392,8 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot
 
 	hitstun_timer = hitstun_base + damage_percent * hitstun_scaling
 	is_jumping = false
+	launched = true
+	jumps_left = max_jumps
 	print("P%d hit! Damage: %.0f%%  launch power: %.0f" % [player_number, damage_percent, power])
 	return true
 
@@ -406,6 +429,8 @@ func start_attack_anim(anim_name: String) -> void:
 
 
 func _on_animation_finished() -> void:
+	if visual.animation == "super":
+		is_super = false
 	if visual.animation == attack_anim:
 		attack_anim = "" 
 
@@ -467,3 +492,78 @@ func add_player_tag() -> void:
 	arrow.polygon = PackedVector2Array([Vector2(-6, 0), Vector2(6, 0), Vector2(0, 8)])
 	arrow.color = color
 	tag.add_child(arrow)
+
+
+func start_super() -> void:
+	super_meter = 0.0
+	is_super = true
+	super_attack_done = false
+	velocity = Vector2.ZERO
+	knockback_velocity = Vector2.ZERO
+	start_attack_anim("super")
+	start_freeze()
+
+
+func do_super_attack() -> void:
+	match fighter.fighter_name:
+		"Flint":
+			frost_wave()
+		"Rush":
+			pass
+		"Tomb":
+			pass
+		"Snare":
+			pass
+
+
+func start_freeze() -> void:
+	var now := Time.get_ticks_msec() / 1000.0
+	if now - Game.last_freeze_time < 1.0 or fighter.super_windup_frames <= 0:
+		return
+	Game.last_freeze_time = now
+	is_freezing = true
+	process_mode = Node.PROCESS_MODE_ALWAYS 
+	saved_z = z_index
+	z_index = 101
+	super_dim = ColorRect.new()
+	super_dim.color = Color(0, 0, 0, 0)
+	super_dim.size = Vector2(20000, 20000)
+	super_dim.position = Vector2(-10000, -10000)
+	super_dim.z_index = 100
+	super_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	get_parent().add_child(super_dim)
+	var t := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	t.tween_property(super_dim, "color:a", 0.5, 0.1)
+	get_tree().paused = true
+
+
+func end_freeze() -> void:
+	if not is_freezing:
+		return
+	is_freezing = false
+	get_tree().paused = false
+	process_mode = Node.PROCESS_MODE_INHERIT
+	z_index = saved_z
+	if is_instance_valid(super_dim):
+		var dim := super_dim
+		var t := create_tween()
+		t.tween_property(dim, "color:a", 0.0, 0.15)
+		t.tween_callback(dim.queue_free)
+	super_dim = null
+
+
+func frost_wave() -> void:
+	var bullet: Bullet = BULLET_SCENE.instantiate()
+	var dir := Vector2(facing, 0)
+	bullet.direction = dir
+	bullet.rotation = dir.angle()
+	bullet.speed = 500.0              # slow and big (sniper is 2200)
+	bullet.damage = 12.0              # stronger than sniper's 18
+	bullet.knockback_strength = 425.0 # sniper is 600, can KO
+	bullet.lifetime = 1.0
+	bullet.modulate = Color(0.4, 1.0, 1.0) # cyan
+	bullet.scale = Vector2(3, 2)
+	bullet.shooter = self
+	bullet.pierce = true
+	bullet.position = get_parent().to_local(global_position + Vector2(facing * 30, 0))
+	get_parent().add_child(bullet)

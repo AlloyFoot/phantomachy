@@ -5,11 +5,11 @@
 [resource]
 script = ExtResource("1_6iw1s")
 weapon_name = "Sniper"
-damage = 18.0
+damage = 14.0
 cooldown = 1.2
 bullet_speed = 2200.0
 max_ammo = 3
-knockback_strength = 600.0
+knockback_strength = 400.0
 melee_damage = 1.0
 recoil = 500.0
 bullet_color = Color(0, 0.972549, 1, 1)

@@ -18,4 +18,6 @@ shove_knockback = 220.0
 capsule_radius = 18.0
 capsule_height = 58.0
 melee_reach = 36.0
+super_name = "Blitz Slash"
+super_windup_frames = 1
 metadata/_custom_type_script = "uid://d1a3yrwc2q50f"
