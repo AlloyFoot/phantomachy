@@ -50,9 +50,24 @@ var damage_percent: float = 0.0
 @export var super_max: float = 100.0
 @export var super_gain_dealt: float = 1.0
 @export var super_gain_taken: float = 0.33
+@export var combo_window: float = 0.35  # how long a super's victim stays stunned after the attacker can move again
+@export var tomb_ground_hop: float = 145.0    # Shield Quake on the ground: how high (px) Tomb hops before slamming
+@export var tomb_hop_speed: float = 900.0      # upward speed (px/s) of that hop
+@export var tomb_quake_base_kb: float = 300.0  # quake knockback with no fall
+@export var tomb_quake_kb_per_px: float = 1.0  # extra knockback per px Tomb fell during the slam
+@export var tomb_quake_max_kb: float = 800.0   # quake knockback cap, however far he fell
+@export var tomb_quake_angle: float = 65.0     # quake launch angle in degrees (sends enemies up and away from Tomb)
 var super_meter: float = 0.0
 var is_super: bool = false
 var super_attack_done: bool = false
+var last_super_frame := -1          # last super anim frame we've run events for
+var super_velocity := Vector2.ZERO  # movement during a super (Rush dash, Tomb slam)
+var slash_hits: Array = []          # enemies Rush's slash already hit this super
+var slam_timer := 0.0               # > 0 while Tomb is hopping up or slamming down (also the safety cap)
+var tomb_hopping := false           # true while Tomb's ground super is hopping up before the slam
+var tomb_hop_start_y := 0.0         # global y where the hop started
+var tomb_slam_start_y := 0.0        # global y where the slam started (the fall is measured from here)
+var root_timer := 0.0               # > 0 while rooted by Snare
 var is_freezing: bool = false
 var super_dim: ColorRect = null
 var saved_z: int = 0
@@ -110,13 +125,31 @@ func _physics_process(delta: float) -> void:
 	if hitstun_timer > 0:
 		hitstun_timer -= delta
 	var can_act := hitstun_timer <= 0 and Game.match_started
-	if is_super:
+	if root_timer > 0:  # rooted: hang in place, can't move, jump, shoot or super
+		root_timer -= delta
 		velocity = Vector2.ZERO
-		if not super_attack_done and visual.frame >=fighter.super_windup_frames:
+		knockback_velocity = Vector2.ZERO
+		if root_timer <= 0:
+			end_root()
+		return
+	if is_super:
+		if not super_attack_done and visual.frame >= fighter.super_windup_frames:
 			super_attack_done = true
 			end_freeze()
 			do_super_attack()
-		return
+		var cur := visual.frame
+		if cur != last_super_frame:
+			for f in range(last_super_frame + 1, cur + 1):  # run every frame we passed, even after a lag spike
+				super_frame_events(f, true, delta)
+		else:
+			super_frame_events(cur, false, delta)
+		last_super_frame = cur
+		velocity = super_velocity  # normally zero = locked in place, no gravity
+		if velocity != Vector2.ZERO:
+			move_and_slide()
+			if super_velocity.x != 0:
+				carry_slash_hits()  # after moving, so they line up with where Rush is now
+		return  # skip movement, shooting, everything else
 	
 	# jump counter & coyote time
 	# is_on_floor() is stale right after a hit (from last frame's move_and_slide),
@@ -237,6 +270,8 @@ func ko() -> void:
 
 	if stocks <= 0:
 		is_out = true
+		end_freeze()
+		end_root()
 		hide()
 		set_physics_process(false) 
 		$CollisionShape2D.set_deferred("disabled", true)
@@ -267,6 +302,8 @@ func respawn() -> void:
 	is_super = false
 	super_attack_done = false
 	end_freeze()
+	reset_super_state()
+	end_root()
 
 
 func is_invulnerable() -> bool:
@@ -363,7 +400,8 @@ func shoot() -> void:
 			equip_starting_weapon()
 
 
-func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot_id: int = -1, shot_pellets: int = -1) -> bool:
+# angle_override >= 0: launch at that angle (degrees) instead of launch_angle, even if the hit is weak.
+func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot_id: int = -1, shot_pellets: int = -1, angle_override: float = -1.0) -> bool:
 	if is_invulnerable() or is_out:
 		return false
 	damage_percent += damage
@@ -377,7 +415,9 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot
 
 	var angle := deg_to_rad(launch_angle)
 	var pellets := maxi(shot_pellets, 1)
-	if knockback_strength * pellets < weak_hit_threshold:
+	if angle_override >= 0:
+		angle = deg_to_rad(angle_override)
+	elif knockback_strength * pellets < weak_hit_threshold:
 		angle = 0.0
 	var launch_up := -sin(angle) * power
 	var launch_side := Vector2(cos(angle) * side * power, 0)
@@ -393,6 +433,8 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot
 	hitstun_timer = hitstun_base + damage_percent * hitstun_scaling
 	is_jumping = false
 	launched = true
+	if root_timer > 0:
+		end_root()  # a hit breaks the root, so follow-ups launch them
 	jumps_left = max_jumps
 	print("P%d hit! Damage: %.0f%%  launch power: %.0f" % [player_number, damage_percent, power])
 	return true
@@ -431,6 +473,7 @@ func start_attack_anim(anim_name: String) -> void:
 func _on_animation_finished() -> void:
 	if visual.animation == "super":
 		is_super = false
+		end_freeze()
 	if visual.animation == attack_anim:
 		attack_anim = "" 
 
@@ -495,9 +538,15 @@ func add_player_tag() -> void:
 
 
 func start_super() -> void:
+	var sf := visual.sprite_frames
+	if sf == null or not sf.has_animation("super") or sf.get_animation_loop("super"):
+		push_warning("%s has no non-looping 'super' animation" % fighter.fighter_name)
+		return
+	jump_buffer_timer = 0.0
 	super_meter = 0.0
 	is_super = true
 	super_attack_done = false
+	reset_super_state()
 	velocity = Vector2.ZERO
 	knockback_velocity = Vector2.ZERO
 	start_attack_anim("super")
@@ -514,6 +563,174 @@ func do_super_attack() -> void:
 			pass
 		"Snare":
 			pass
+
+
+# Enemies whose centre is inside a box. offset = box centre relative to me (x is flipped by facing).
+func get_enemies_in_box(offset: Vector2, size: Vector2) -> Array:
+	var center := global_position + Vector2(offset.x * facing, offset.y)
+	var box := Rect2(center - size / 2, size)
+	var found := []
+	for p in get_tree().get_nodes_in_group("players"):
+		if p != self and not p.is_out and not p.is_invulnerable() and box.has_point(p.global_position):
+			found.append(p)
+	return found
+
+
+# Seconds left in my super animation, counted from the start of the given frame.
+func super_time_left(frame: int) -> float:
+	var frames := visual.sprite_frames
+	if frames == null or not frames.has_animation("super"):
+		return 0.0
+	return (frames.get_frame_count("super") - frame) / frames.get_animation_speed("super")
+
+
+# Keeps a super's victim stunned until combo_window seconds after my super ends, so there's time to follow up.
+func combo_hitstun(target, frame: int) -> void:
+	target.hitstun_timer = maxf(target.hitstun_timer, super_time_left(frame) + combo_window)
+
+
+func reset_super_state() -> void:
+	last_super_frame = -1
+	super_velocity = Vector2.ZERO
+	slash_hits.clear()
+	slam_timer = 0.0
+	tomb_hopping = false
+	tomb_hop_start_y = 0.0
+	tomb_slam_start_y = 0.0
+	visual.speed_scale = 1.0
+
+
+func apply_root(time: float) -> void:
+	root_timer = time
+	velocity = Vector2.ZERO
+	knockback_velocity = Vector2.ZERO
+	hitstun_timer = 0.0  # so they can act right when the root ends
+	jump_buffer_timer = 0.0
+	visual.modulate = Color(0.4, 1.0, 0.9)  # teal tint
+
+
+func end_root() -> void:
+	root_timer = 0.0
+	visual.modulate = Color.WHITE
+
+
+# Runs every physics tick during a super. new_frame is true on the first tick of each anim frame.
+func super_frame_events(frame: int, new_frame: bool, delta: float) -> void:
+	match fighter.fighter_name:
+		"Rush":
+			rush_super(frame, new_frame)
+		"Tomb":
+			tomb_super(frame, new_frame, delta)
+		"Snare":
+			snare_super(frame, new_frame)
+
+
+func rush_super(frame: int, new_frame: bool) -> void:
+	if new_frame and frame == 1:
+		super_velocity = Vector2(facing * 1650.0, 0)  # ~275px over frames 1-2 at 12fps
+	if new_frame and frame == 3:
+		super_velocity = Vector2.ZERO
+	if frame >= 1 and frame <= 4:  # slash hitbox (starts on the dash so he can't zip through someone)
+		for target in get_enemies_in_box(Vector2(60, -5), Vector2(130, 90)):
+			if target in slash_hits:
+				continue
+			slash_hits.append(target)
+			if target.take_hit(3, Vector2(facing, 0), 60):
+				target.hitstun_timer = maxf(target.hitstun_timer, 0.5)  # stunned until the burst
+				combo_hitstun(target, frame)
+	if new_frame and frame == 3:  # dash over: carried enemies stop where they are, inside the burst box
+		for target in slash_hits:
+			if is_instance_valid(target):
+				target.knockback_velocity = Vector2.ZERO
+	if new_frame and frame == 6:  # explosion burst = the finisher
+		for target in get_enemies_in_box(Vector2(85, -5), Vector2(170, 110)):
+			if target.take_hit(14, Vector2(facing, 0), 450):
+				combo_hitstun(target, frame)
+
+
+# Drags enemies hit by Rush's slash along so they stay ~70px in front of him during the dash.
+# move_and_collide (instead of setting position) means walls still stop them.
+func carry_slash_hits() -> void:
+	for target in slash_hits:
+		if not is_instance_valid(target) or target.is_out:
+			continue
+		var dx: float = global_position.x + facing * 70.0 - target.global_position.x
+		target.move_and_collide(Vector2(dx, 0))
+
+
+func tomb_super(frame: int, new_frame: bool, delta: float) -> void:
+	if new_frame and frame == 2:
+		slam_timer = 1.5  # safety cap for hop + slam so he can't be stuck forever
+		visual.speed_scale = 0.0  # hold the slam frame until he lands
+		tomb_slam_start_y = global_position.y
+		if is_on_floor() and tomb_ground_hop > 0:  # on the ground: hop up first
+			tomb_hopping = true
+			tomb_hop_start_y = global_position.y
+			super_velocity = Vector2(0, -minf(tomb_hop_speed, tomb_ground_hop / delta))
+		else:  # in the air: slam straight away
+			tomb_start_slam()
+		return  # he hasn't moved yet this tick, so there's nothing to check
+	if slam_timer > 0:
+		slam_timer -= delta
+		if slam_timer <= 0 or (not tomb_hopping and is_on_floor()):
+			tomb_end_slam()  # landed (or timed out): resume -> frame 3 = quake if he's on the floor
+		elif tomb_hopping:
+			var risen := tomb_hop_start_y - global_position.y
+			# get_position_delta() = how far the last move_and_slide() moved him; not going up = blocked
+			if risen >= tomb_ground_hop - 0.5 or is_on_ceiling() or get_position_delta().y > -0.5:
+				tomb_start_slam()  # top of the hop
+			else:  # shorten the last step so he stops right at the hop height instead of overshooting
+				super_velocity.y = -minf(tomb_hop_speed, (tomb_ground_hop - risen) / delta)
+	if new_frame and frame == 3 and is_on_floor():
+		var kb := tomb_quake_knockback()
+		# "On the ground" approximation: centre within 60px vertically of Tomb's centre, 220px each side
+		for target in get_enemies_in_box(Vector2.ZERO, Vector2(440, 120)):
+			var dir := Vector2(signf(target.global_position.x - global_position.x), 0)  # away from Tomb
+			if target.take_hit(8, dir, kb, -1, -1, tomb_quake_angle):
+				combo_hitstun(target, frame)
+
+
+func tomb_start_slam() -> void:
+	tomb_hopping = false
+	tomb_slam_start_y = global_position.y  # top of the hop, or where the air slam began
+	super_velocity = Vector2(0, 1400)
+
+
+func tomb_end_slam() -> void:
+	slam_timer = 0.0
+	tomb_hopping = false
+	super_velocity = Vector2.ZERO
+	visual.speed_scale = 1.0
+
+
+# Quake knockback grows with how far Tomb fell during the slam.
+# He doesn't move between landing and frame 3, so his position now is where he landed.
+func tomb_quake_knockback() -> float:
+	var fall := maxf(global_position.y - tomb_slam_start_y, 0.0)
+	var kb := minf(tomb_quake_base_kb + fall * tomb_quake_kb_per_px, tomb_quake_max_kb)
+	print("P%d Shield Quake: fell %.0fpx, knockback %.0f" % [player_number, fall, kb])
+	return kb
+
+
+func snare_super(frame: int, new_frame: bool) -> void:
+	if not (new_frame and frame == 4):
+		return
+	var nearest = null  # first enemy along the whip
+	for target in get_enemies_in_box(Vector2(190, 0), Vector2(380, 50)):
+		if nearest == null or absf(target.global_position.x - global_position.x) < absf(nearest.global_position.x - global_position.x):
+			nearest = target
+	var whip_end := global_position + Vector2(380 * facing, 0)
+	if nearest:
+		whip_end = Vector2(nearest.global_position.x, global_position.y)
+		if nearest.take_hit(4, Vector2(facing, 0), 0):  # 0 knockback, the root zeroes it anyway
+			nearest.apply_root(1.5)
+	var whip := Line2D.new()  # quick whip line, removed after 0.15s
+	whip.top_level = true  # draw in world coordinates, ignore any flipping
+	whip.width = 4.0
+	whip.default_color = Color(0.3, 0.9, 0.75)
+	whip.points = PackedVector2Array([global_position, whip_end])
+	add_child(whip)
+	get_tree().create_timer(0.15).timeout.connect(whip.queue_free)
 
 
 func start_freeze() -> void:
@@ -552,18 +769,26 @@ func end_freeze() -> void:
 	super_dim = null
 
 
+# If this player is removed while the super freeze is on (e.g. scene change), unpause the game.
+func _exit_tree() -> void:
+	if is_freezing:
+		get_tree().paused = false
+
+
 func frost_wave() -> void:
 	var bullet: Bullet = BULLET_SCENE.instantiate()
 	var dir := Vector2(facing, 0)
 	bullet.direction = dir
 	bullet.rotation = dir.angle()
 	bullet.speed = 500.0              # slow and big (sniper is 2200)
-	bullet.damage = 12.0              # stronger than sniper's 18
+	bullet.damage = 12.0              # a bit weaker than the sniper's 14-18
 	bullet.knockback_strength = 425.0 # sniper is 600, can KO
 	bullet.lifetime = 1.0
 	bullet.modulate = Color(0.4, 1.0, 1.0) # cyan
 	bullet.scale = Vector2(3, 2)
 	bullet.shooter = self
 	bullet.pierce = true
+	bullet.builds_meter = false  # a super shouldn't refill the meter
+	bullet.min_hitstun = super_time_left(visual.frame) + combo_window  # comboable: stunned until after Flint can move
 	bullet.position = get_parent().to_local(global_position + Vector2(facing * 30, 0))
 	get_parent().add_child(bullet)

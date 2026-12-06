@@ -10,6 +10,7 @@ role = "Speedster"
 sprite_frames = ExtResource("2_00cmg")
 move_speed = 430.0
 jump_velocity = -620.0
+max_jumps = 3
 gravity = 1650.0
 max_fall_speed = 720.0
 knockback_taken = 1.15
