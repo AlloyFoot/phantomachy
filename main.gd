@@ -3,6 +3,7 @@ extends Node2D
 const PLAYER_SCENE := preload("res://player/player.tscn")
 
 var players: Array = []
+var match_over := false  # so the results screen only opens once
 
 
 func _ready() -> void:
@@ -25,8 +26,15 @@ func _ready() -> void:
 
 
 func _on_player_eliminated(_player) -> void:
+	call_deferred("check_match_end")  # wait until every KO this frame has happened before counting
+
+
+func check_match_end() -> void:
+	if match_over:
+		return
 	var alive := players.filter(func(x): return not x.is_out)
 	if alive.size() <= 1:
+		match_over = true
 		$HUD.show_results(alive[0] if alive.size() == 1 else null)
 
 

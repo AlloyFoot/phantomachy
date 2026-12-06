@@ -57,6 +57,11 @@ var damage_percent: float = 0.0
 @export var tomb_quake_kb_per_px: float = 1.0  # extra knockback per px Tomb fell during the slam
 @export var tomb_quake_max_kb: float = 800.0   # quake knockback cap, however far he fell
 @export var tomb_quake_angle: float = 65.0     # quake launch angle in degrees (sends enemies up and away from Tomb)
+@export var rush_dive_speed: float = 1200.0     # Blitz Slash off-stage: Rush's constant fall speed (px/s) from the dash stop to the end
+@export var rush_offstage_angle: float = 10.0   # off-stage burst launch angle in degrees (low, so it looks accidental)
+@export var rush_offstage_stun: float = 0.55    # off-stage burst: minimum hitstun (s) for the victim
+@export var rush_hang_time: float = 0.15        # off-stage: how long Rush hangs after the burst before falling again
+@export var stage_center_x: float = 576.0       # off-stage burst sends enemies away from this x
 var super_meter: float = 0.0
 var is_super: bool = false
 var super_attack_done: bool = false
@@ -67,6 +72,8 @@ var slam_timer := 0.0               # > 0 while Tomb is hopping up or slamming d
 var tomb_hopping := false           # true while Tomb's ground super is hopping up before the slam
 var tomb_hop_start_y := 0.0         # global y where the hop started
 var tomb_slam_start_y := 0.0        # global y where the slam started (the fall is measured from here)
+var rush_diving := false            # true while Rush's off-stage Blitz Slash is dragging both fighters down
+var rush_hang_timer := 0.0          # > 0 while Rush hangs in the air after the off-stage burst
 var root_timer := 0.0               # > 0 while rooted by Snare
 var is_freezing: bool = false
 var super_dim: ColorRect = null
@@ -147,8 +154,8 @@ func _physics_process(delta: float) -> void:
 		velocity = super_velocity  # normally zero = locked in place, no gravity
 		if velocity != Vector2.ZERO:
 			move_and_slide()
-			if super_velocity.x != 0:
-				carry_slash_hits()  # after moving, so they line up with where Rush is now
+		if fighter.fighter_name == "Rush" and visual.frame < 6:
+			carry_slash_hits()  # after moving, so they line up with where Rush is now
 		return  # skip movement, shooting, everything else
 	
 	# jump counter & coyote time
@@ -161,14 +168,12 @@ func _physics_process(delta: float) -> void:
 		launched = false
 	else:
 		coyote_timer -= delta
-		if coyote_timer <= 0 and jumps_left == max_jumps and not launched:
-			jumps_left = max_jumps - 1
 	
 	# jump buffer
 	# presses during hitstun are remembered (timer paused) and fire when hitstun ends
 	if Game.match_started and Input.is_action_just_pressed(jump_action):
 		jump_buffer_timer = jump_buffer_time
-	elif hitstun_timer <= 0:
+	else:
 		jump_buffer_timer -= delta
 	
 	# gravity
@@ -436,6 +441,7 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot
 	if root_timer > 0:
 		end_root()  # a hit breaks the root, so follow-ups launch them
 	jumps_left = max_jumps
+	jump_buffer_timer = 0.0
 	print("P%d hit! Damage: %.0f%%  launch power: %.0f" % [player_number, damage_percent, power])
 	return true
 
@@ -599,6 +605,8 @@ func reset_super_state() -> void:
 	tomb_hop_start_y = 0.0
 	tomb_slam_start_y = 0.0
 	visual.speed_scale = 1.0
+	rush_diving = false
+	rush_hang_timer = 0.0
 
 
 func apply_root(time: float) -> void:
@@ -619,14 +627,23 @@ func end_root() -> void:
 func super_frame_events(frame: int, new_frame: bool, delta: float) -> void:
 	match fighter.fighter_name:
 		"Rush":
-			rush_super(frame, new_frame)
+			rush_super(frame, new_frame, delta)
 		"Tomb":
 			tomb_super(frame, new_frame, delta)
 		"Snare":
 			snare_super(frame, new_frame)
 
 
-func rush_super(frame: int, new_frame: bool) -> void:
+func rush_super(frame: int, new_frame: bool, delta: float) -> void:
+	if rush_hang_timer > 0:  # hanging after the off-stage burst: count down, then fall again
+		rush_hang_timer -= delta
+		if rush_hang_timer <= 0:
+			visual.speed_scale = 1.0  # let the animation finish (the super ends with it)
+			super_velocity = Vector2(0, rush_dive_speed)
+		return
+	if rush_diving and is_on_floor():  # landed during the off-stage drag: cancel it, use the normal burst
+		rush_diving = false
+		super_velocity = Vector2.ZERO
 	if new_frame and frame == 1:
 		super_velocity = Vector2(facing * 1650.0, 0)  # ~275px over frames 1-2 at 12fps
 	if new_frame and frame == 3:
@@ -640,13 +657,28 @@ func rush_super(frame: int, new_frame: bool) -> void:
 				target.hitstun_timer = maxf(target.hitstun_timer, 0.5)  # stunned until the burst
 				combo_hitstun(target, frame)
 	if new_frame and frame == 3:  # dash over: carried enemies stop where they are, inside the burst box
+		var carrying := false
 		for target in slash_hits:
 			if is_instance_valid(target):
 				target.knockback_velocity = Vector2.ZERO
+				if not target.is_out:
+					carrying = true
+		# Off-stage check, decided once: no ground under Rush or under the enemy he's carrying
+		if carrying and not has_ground_below(0.0) and not has_ground_below(facing * 70.0):
+			rush_diving = true
+			super_velocity = Vector2(0, rush_dive_speed)  # constant speed: supers have no gravity
 	if new_frame and frame == 6:  # explosion burst = the finisher
 		for target in get_enemies_in_box(Vector2(85, -5), Vector2(170, 110)):
-			if target.take_hit(14, Vector2(facing, 0), 450):
-				combo_hitstun(target, frame)
+			if rush_diving:  # off-stage: low launch away from the stage centre
+				var away := Vector2(signf(target.global_position.x - stage_center_x), 0)
+				if target.take_hit(14, away, 350, -1, -1, rush_offstage_angle):
+					target.hitstun_timer = maxf(target.hitstun_timer, rush_offstage_stun)
+			elif target.take_hit(14, Vector2(facing, 0), 350):
+				target.hitstun_timer = maxf(target.hitstun_timer, 0.7)
+		if rush_diving and rush_hang_time > 0:  # off-stage: hang a moment so the victim starts falling first
+			rush_hang_timer = rush_hang_time
+			super_velocity = Vector2.ZERO
+			visual.speed_scale = 0.0  # hold the burst frame (same trick as Tomb's slam)
 
 
 # Drags enemies hit by Rush's slash along so they stay ~70px in front of him during the dash.
@@ -656,7 +688,16 @@ func carry_slash_hits() -> void:
 		if not is_instance_valid(target) or target.is_out:
 			continue
 		var dx: float = global_position.x + facing * 70.0 - target.global_position.x
-		target.move_and_collide(Vector2(dx, 0))
+		var dy: float = global_position.y - target.global_position.y
+		target.move_and_collide(Vector2(dx, dy))
+		target.velocity.y = 0.0
+
+
+# True if there's world (physics layer 1) within 1500px straight below me. x_offset moves the ray sideways.
+func has_ground_below(x_offset: float) -> bool:
+	var from := global_position + Vector2(x_offset, 0)
+	var query := PhysicsRayQueryParameters2D.create(from, from + Vector2(0, 1500), 1, [get_rid()])
+	return not get_world_2d().direct_space_state.intersect_ray(query).is_empty()
 
 
 func tomb_super(frame: int, new_frame: bool, delta: float) -> void:
