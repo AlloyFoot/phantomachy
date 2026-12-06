@@ -545,6 +545,7 @@ func start_super() -> void:
 	jump_buffer_timer = 0.0
 	super_meter = 0.0
 	is_super = true
+	get_tree().current_scene.get_node("HUD").show_super_banner(self)
 	super_attack_done = false
 	reset_super_state()
 	velocity = Vector2.ZERO
