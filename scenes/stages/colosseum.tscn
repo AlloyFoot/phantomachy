@@ -4,10 +4,388 @@
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_jyk7v"]
 
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_flr40"]
+size = Vector2(20, 40)
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_20vcf"]
-size = Vector2(1850, 1200)
+size = Vector2(4000, 2500)
 
 [node name="Colosseum" type="Node2D" unique_id=822249924]
+
+[node name="Sky" type="CanvasLayer" parent="." unique_id=1739200001]
+layer = -1
+editor_description = "Night sky, moon and stars. A CanvasLayer below 0 is drawn behind the world and ignores the camera, so it always fills the screen at any zoom or shake."
+
+[node name="SkyUpper" type="Polygon2D" parent="Sky" unique_id=1739200002]
+polygon = PackedVector2Array(-200, -200, 1352, -200, 1352, 260, -200, 260)
+vertex_colors = PackedColorArray(0.03, 0.03, 0.08, 1, 0.03, 0.03, 0.08, 1, 0.09, 0.06, 0.19, 1, 0.09, 0.06, 0.19, 1)
+
+[node name="SkyLower" type="Polygon2D" parent="Sky" unique_id=1739200003]
+polygon = PackedVector2Array(-200, 260, 1352, 260, 1352, 848, -200, 848)
+vertex_colors = PackedColorArray(0.09, 0.06, 0.19, 1, 0.09, 0.06, 0.19, 1, 0.2, 0.12, 0.3, 1, 0.2, 0.12, 0.3, 1)
+
+[node name="MoonHaloOuter" type="Polygon2D" parent="Sky" unique_id=1739200004]
+position = Vector2(930, 95)
+scale = Vector2(2.6, 2.6)
+color = Color(0.6, 0.6, 0.85, 0.05)
+polygon = PackedVector2Array(48, 0, 46.36, 12.42, 41.57, 24, 33.94, 33.94, 24, 41.57, 12.42, 46.36, 0, 48, -12.42, 46.36, -24, 41.57, -33.94, 33.94, -41.57, 24, -46.36, 12.42, -48, 0, -46.36, -12.42, -41.57, -24, -33.94, -33.94, -24, -41.57, -12.42, -46.36, 0, -48, 12.42, -46.36, 24, -41.57, 33.94, -33.94, 41.57, -24, 46.36, -12.42)
+
+[node name="MoonHalo" type="Polygon2D" parent="Sky" unique_id=1739200005]
+position = Vector2(930, 95)
+scale = Vector2(1.7, 1.7)
+color = Color(0.6, 0.6, 0.85, 0.1)
+polygon = PackedVector2Array(48, 0, 46.36, 12.42, 41.57, 24, 33.94, 33.94, 24, 41.57, 12.42, 46.36, 0, 48, -12.42, 46.36, -24, 41.57, -33.94, 33.94, -41.57, 24, -46.36, 12.42, -48, 0, -46.36, -12.42, -41.57, -24, -33.94, -33.94, -24, -41.57, -12.42, -46.36, 0, -48, 12.42, -46.36, 24, -41.57, 33.94, -33.94, 41.57, -24, 46.36, -12.42)
+
+[node name="Moon" type="Polygon2D" parent="Sky" unique_id=1739200006]
+position = Vector2(930, 95)
+color = Color(0.66, 0.66, 0.8, 1)
+polygon = PackedVector2Array(48, 0, 46.36, 12.42, 41.57, 24, 33.94, 33.94, 24, 41.57, 12.42, 46.36, 0, 48, -12.42, 46.36, -24, 41.57, -33.94, 33.94, -41.57, 24, -46.36, 12.42, -48, 0, -46.36, -12.42, -41.57, -24, -33.94, -33.94, -24, -41.57, -12.42, -46.36, 0, -48, 12.42, -46.36, 24, -41.57, 33.94, -33.94, 41.57, -24, 46.36, -12.42)
+
+[node name="Stars" type="Node2D" parent="Sky" unique_id=1739200007]
+modulate = Color(0.85, 0.85, 1, 0.55)
+
+[node name="Star1" type="ColorRect" parent="Sky/Stars" unique_id=1739200008]
+offset_left = 88.0
+offset_top = 58.0
+offset_right = 90.0
+offset_bottom = 60.0
+mouse_filter = 2
+
+[node name="Star2" type="ColorRect" parent="Sky/Stars" unique_id=1739200009]
+offset_left = 212.0
+offset_top = 142.0
+offset_right = 214.0
+offset_bottom = 144.0
+mouse_filter = 2
+
+[node name="Star3" type="ColorRect" parent="Sky/Stars" unique_id=1739200010]
+offset_left = 338.0
+offset_top = 44.0
+offset_right = 341.0
+offset_bottom = 47.0
+mouse_filter = 2
+
+[node name="Star4" type="ColorRect" parent="Sky/Stars" unique_id=1739200011]
+offset_left = 468.0
+offset_top = 112.0
+offset_right = 470.0
+offset_bottom = 114.0
+mouse_filter = 2
+
+[node name="Star5" type="ColorRect" parent="Sky/Stars" unique_id=1739200012]
+offset_left = 604.0
+offset_top = 66.0
+offset_right = 606.0
+offset_bottom = 68.0
+mouse_filter = 2
+
+[node name="Star6" type="ColorRect" parent="Sky/Stars" unique_id=1739200013]
+offset_left = 752.0
+offset_top = 150.0
+offset_right = 754.0
+offset_bottom = 152.0
+mouse_filter = 2
+
+[node name="Star7" type="ColorRect" parent="Sky/Stars" unique_id=1739200014]
+offset_left = 1062.0
+offset_top = 58.0
+offset_right = 1065.0
+offset_bottom = 61.0
+mouse_filter = 2
+
+[node name="Star8" type="ColorRect" parent="Sky/Stars" unique_id=1739200015]
+offset_left = 1108.0
+offset_top = 196.0
+offset_right = 1110.0
+offset_bottom = 198.0
+mouse_filter = 2
+
+[node name="Star9" type="ColorRect" parent="Sky/Stars" unique_id=1739200016]
+offset_left = 148.0
+offset_top = 236.0
+offset_right = 150.0
+offset_bottom = 238.0
+mouse_filter = 2
+
+[node name="Star10" type="ColorRect" parent="Sky/Stars" unique_id=1739200017]
+offset_left = 812.0
+offset_top = 38.0
+offset_right = 814.0
+offset_bottom = 40.0
+mouse_filter = 2
+
+[node name="Backdrop" type="Node2D" parent="." unique_id=1739200018]
+z_index = -10
+editor_description = "Decoration only: no physics bodies in here. z_index -10 keeps it behind the stage, players, crates and bullets."
+
+[node name="Wall" type="Polygon2D" parent="Backdrop" unique_id=1739200019]
+color = Color(0.045, 0.04, 0.095, 1)
+polygon = PackedVector2Array(-800, 1300, -800, 210, -420, 210, -420, 150, 1572, 150, 1572, 210, 1952, 210, 1952, 1300)
+
+[node name="Posts" type="Node2D" parent="Backdrop" unique_id=1739200020]
+modulate = Color(0.045, 0.04, 0.095, 1)
+
+[node name="Post1" type="ColorRect" parent="Backdrop/Posts" unique_id=1739200021]
+offset_left = -12.0
+offset_top = 100.0
+offset_right = -4.0
+offset_bottom = 150.0
+mouse_filter = 2
+
+[node name="Post2" type="ColorRect" parent="Backdrop/Posts" unique_id=1739200022]
+offset_left = 280.0
+offset_top = 100.0
+offset_right = 288.0
+offset_bottom = 150.0
+mouse_filter = 2
+
+[node name="Post3" type="ColorRect" parent="Backdrop/Posts" unique_id=1739200023]
+offset_left = 572.0
+offset_top = 100.0
+offset_right = 580.0
+offset_bottom = 150.0
+mouse_filter = 2
+
+[node name="Post4" type="ColorRect" parent="Backdrop/Posts" unique_id=1739200024]
+offset_left = 864.0
+offset_top = 100.0
+offset_right = 872.0
+offset_bottom = 150.0
+mouse_filter = 2
+
+[node name="Post5" type="ColorRect" parent="Backdrop/Posts" unique_id=1739200025]
+offset_left = 1156.0
+offset_top = 100.0
+offset_right = 1164.0
+offset_bottom = 150.0
+mouse_filter = 2
+
+[node name="Cornices" type="Node2D" parent="Backdrop" unique_id=1739200026]
+modulate = Color(0.09, 0.075, 0.17, 1)
+
+[node name="CorniceTop" type="ColorRect" parent="Backdrop/Cornices" unique_id=1739200027]
+offset_left = -420.0
+offset_top = 150.0
+offset_right = 1572.0
+offset_bottom = 158.0
+mouse_filter = 2
+
+[node name="CorniceMid" type="ColorRect" parent="Backdrop/Cornices" unique_id=1739200028]
+offset_left = -800.0
+offset_top = 270.0
+offset_right = 1952.0
+offset_bottom = 280.0
+mouse_filter = 2
+
+[node name="CorniceLow" type="ColorRect" parent="Backdrop/Cornices" unique_id=1739200029]
+offset_left = -800.0
+offset_top = 400.0
+offset_right = 1952.0
+offset_bottom = 410.0
+mouse_filter = 2
+
+[node name="UpperArches" type="Node2D" parent="Backdrop" unique_id=1739200030]
+modulate = Color(0.13, 0.1, 0.24, 1)
+
+[node name="Arch1" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200031]
+position = Vector2(-324, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch2" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200032]
+position = Vector2(-174, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch3" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200033]
+position = Vector2(-24, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch4" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200034]
+position = Vector2(126, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch5" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200035]
+position = Vector2(276, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch6" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200036]
+position = Vector2(426, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch7" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200037]
+position = Vector2(576, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch8" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200038]
+position = Vector2(726, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch9" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200039]
+position = Vector2(876, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch10" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200040]
+position = Vector2(1026, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch11" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200041]
+position = Vector2(1176, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch12" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200042]
+position = Vector2(1326, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch13" type="Polygon2D" parent="Backdrop/UpperArches" unique_id=1739200043]
+position = Vector2(1476, 270)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="LowerArches" type="Node2D" parent="Backdrop" unique_id=1739200044]
+modulate = Color(0.11, 0.085, 0.2, 1)
+
+[node name="Arch1" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200045]
+position = Vector2(-324, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch2" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200046]
+position = Vector2(-174, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch3" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200047]
+position = Vector2(-24, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch4" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200048]
+position = Vector2(126, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch5" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200049]
+position = Vector2(276, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch6" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200050]
+position = Vector2(426, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch7" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200051]
+position = Vector2(576, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch8" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200052]
+position = Vector2(726, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch9" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200053]
+position = Vector2(876, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch10" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200054]
+position = Vector2(1026, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch11" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200055]
+position = Vector2(1176, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch12" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200056]
+position = Vector2(1326, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Arch13" type="Polygon2D" parent="Backdrop/LowerArches" unique_id=1739200057]
+position = Vector2(1476, 400)
+polygon = PackedVector2Array(-32, 0, -32, -68, -28, -82, -18, -94, 0, -100, 18, -94, 28, -82, 32, -68, 32, 0)
+
+[node name="Wisps" type="Node2D" parent="Backdrop" unique_id=1739200058]
+editor_description = "Static ghost lights in four of the upper arches (no animation, no collision)."
+
+[node name="Wisp1Halo" type="Polygon2D" parent="Backdrop/Wisps" unique_id=1739200059]
+position = Vector2(-24, 225)
+color = Color(0.7, 0.72, 1, 0.12)
+polygon = PackedVector2Array(18, 0, 15.59, 9, 9, 15.59, 0, 18, -9, 15.59, -15.59, 9, -18, 0, -15.59, -9, -9, -15.59, 0, -18, 9, -15.59, 15.59, -9)
+
+[node name="Wisp1" type="Polygon2D" parent="Backdrop/Wisps" unique_id=1739200060]
+position = Vector2(-24, 225)
+color = Color(0.85, 0.86, 1, 0.55)
+polygon = PackedVector2Array(6, 0, 4.24, 4.24, 0, 6, -4.24, 4.24, -6, 0, -4.24, -4.24, 0, -6, 4.24, -4.24)
+
+[node name="Wisp2Halo" type="Polygon2D" parent="Backdrop/Wisps" unique_id=1739200061]
+position = Vector2(276, 225)
+color = Color(0.7, 0.72, 1, 0.12)
+polygon = PackedVector2Array(18, 0, 15.59, 9, 9, 15.59, 0, 18, -9, 15.59, -15.59, 9, -18, 0, -15.59, -9, -9, -15.59, 0, -18, 9, -15.59, 15.59, -9)
+
+[node name="Wisp2" type="Polygon2D" parent="Backdrop/Wisps" unique_id=1739200062]
+position = Vector2(276, 225)
+color = Color(0.85, 0.86, 1, 0.55)
+polygon = PackedVector2Array(6, 0, 4.24, 4.24, 0, 6, -4.24, 4.24, -6, 0, -4.24, -4.24, 0, -6, 4.24, -4.24)
+
+[node name="Wisp3Halo" type="Polygon2D" parent="Backdrop/Wisps" unique_id=1739200063]
+position = Vector2(876, 225)
+color = Color(0.7, 0.72, 1, 0.12)
+polygon = PackedVector2Array(18, 0, 15.59, 9, 9, 15.59, 0, 18, -9, 15.59, -15.59, 9, -18, 0, -15.59, -9, -9, -15.59, 0, -18, 9, -15.59, 15.59, -9)
+
+[node name="Wisp3" type="Polygon2D" parent="Backdrop/Wisps" unique_id=1739200064]
+position = Vector2(876, 225)
+color = Color(0.85, 0.86, 1, 0.55)
+polygon = PackedVector2Array(6, 0, 4.24, 4.24, 0, 6, -4.24, 4.24, -6, 0, -4.24, -4.24, 0, -6, 4.24, -4.24)
+
+[node name="Wisp4Halo" type="Polygon2D" parent="Backdrop/Wisps" unique_id=1739200065]
+position = Vector2(1176, 225)
+color = Color(0.7, 0.72, 1, 0.12)
+polygon = PackedVector2Array(18, 0, 15.59, 9, 9, 15.59, 0, 18, -9, 15.59, -15.59, 9, -18, 0, -15.59, -9, -9, -15.59, 0, -18, 9, -15.59, 15.59, -9)
+
+[node name="Wisp4" type="Polygon2D" parent="Backdrop/Wisps" unique_id=1739200066]
+position = Vector2(1176, 225)
+color = Color(0.85, 0.86, 1, 0.55)
+polygon = PackedVector2Array(6, 0, 4.24, 4.24, 0, 6, -4.24, 4.24, -6, 0, -4.24, -4.24, 0, -6, 4.24, -4.24)
+
+[node name="Pillars" type="Node2D" parent="Backdrop" unique_id=1739200067]
+modulate = Color(0.1, 0.09, 0.17, 1)
+
+[node name="Pillar1" type="ColorRect" parent="Backdrop/Pillars" unique_id=1739200068]
+offset_left = 134.0
+offset_top = 510.0
+offset_right = 178.0
+offset_bottom = 1300.0
+mouse_filter = 2
+
+[node name="Pillar2" type="ColorRect" parent="Backdrop/Pillars" unique_id=1739200069]
+offset_left = 344.0
+offset_top = 510.0
+offset_right = 388.0
+offset_bottom = 1300.0
+mouse_filter = 2
+
+[node name="Pillar3" type="ColorRect" parent="Backdrop/Pillars" unique_id=1739200070]
+offset_left = 554.0
+offset_top = 510.0
+offset_right = 598.0
+offset_bottom = 1300.0
+mouse_filter = 2
+
+[node name="Pillar4" type="ColorRect" parent="Backdrop/Pillars" unique_id=1739200071]
+offset_left = 764.0
+offset_top = 510.0
+offset_right = 808.0
+offset_bottom = 1300.0
+mouse_filter = 2
+
+[node name="Pillar5" type="ColorRect" parent="Backdrop/Pillars" unique_id=1739200072]
+offset_left = 974.0
+offset_top = 510.0
+offset_right = 1018.0
+offset_bottom = 1300.0
+mouse_filter = 2
+
+[node name="Mist" type="Polygon2D" parent="Backdrop" unique_id=1739200073]
+polygon = PackedVector2Array(-800, 380, 1952, 380, 1952, 472, -800, 472)
+vertex_colors = PackedColorArray(0.7, 0.72, 1, 0, 0.7, 0.72, 1, 0, 0.7, 0.72, 1, 0.1, 0.7, 0.72, 1, 0.1)
+
+[node name="Abyss" type="Polygon2D" parent="Backdrop" unique_id=1739200074]
+polygon = PackedVector2Array(-800, 500, 1952, 500, 1952, 980, -800, 980)
+vertex_colors = PackedColorArray(0.01, 0.01, 0.03, 0, 0.01, 0.01, 0.03, 0, 0.01, 0.01, 0.03, 0.9, 0.01, 0.01, 0.03, 0.9)
+
+[node name="AbyssDeep" type="Polygon2D" parent="Backdrop" unique_id=1739200075]
+color = Color(0.01, 0.01, 0.03, 0.9)
+polygon = PackedVector2Array(-800, 980, 1952, 980, 1952, 1300, -800, 1300)
 
 [node name="SpawnPoints" type="Node2D" parent="." unique_id=1422367672]
 
@@ -28,31 +406,52 @@ position = Vector2(634.667, 400)
 metadata/_edit_lock_ = true
 
 [node name="Floor" type="StaticBody2D" parent="." unique_id=1411964052]
-position = Vector2(576, 480)
+position = Vector2(576, 490)
 scale = Vector2(50, 1)
 collision_mask = 0
+editor_description = "Solid floor: 1000 x 40 px, top surface at y 470. Scaled 50x sideways, so child x offsets -10..10 = full width; y offsets are real pixels."
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floor" unique_id=1010247099]
-shape = SubResource("RectangleShape2D_jyk7v")
+shape = SubResource("RectangleShape2D_flr40")
 
 [node name="ColorRect" type="ColorRect" parent="Floor" unique_id=776429347]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
 offset_left = -10.0
-offset_top = -10.0
+offset_top = -20.0
 offset_right = 10.0
-offset_bottom = 10.0
-grow_horizontal = 2
-grow_vertical = 2
+offset_bottom = 20.0
+mouse_filter = 2
+color = Color(0.33, 0.31, 0.45, 1)
+
+[node name="Shade" type="ColorRect" parent="Floor" unique_id=1739200076]
+offset_left = -10.0
+offset_top = 14.0
+offset_right = 10.0
+offset_bottom = 20.0
+mouse_filter = 2
+color = Color(0.19, 0.17, 0.29, 1)
+
+[node name="LipShadow" type="ColorRect" parent="Floor" unique_id=1739200077]
+offset_left = -10.0
+offset_top = -13.0
+offset_right = 10.0
+offset_bottom = -11.0
+mouse_filter = 2
+color = Color(0.24, 0.22, 0.35, 1)
+
+[node name="Lip" type="ColorRect" parent="Floor" unique_id=1739200078]
+offset_left = -10.0
+offset_top = -20.0
+offset_right = 10.0
+offset_bottom = -13.0
+mouse_filter = 2
+color = Color(0.8, 0.78, 0.89, 1)
 
 [node name="PlatformLeft" type="StaticBody2D" parent="." unique_id=1092541084]
-position = Vector2(288, 330)
+position = Vector2(288, 350)
 scale = Vector2(10, 1)
 collision_mask = 0
+editor_description = "One-way platform, 200 x 20 px, top at y 340 (130 above the floor). one_way_collision is on the CollisionShape2D; player.gd's drop-through looks for it there."
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformLeft" unique_id=2125551245]
@@ -60,20 +459,35 @@ shape = SubResource("RectangleShape2D_jyk7v")
 one_way_collision = true
 
 [node name="ColorRect" type="ColorRect" parent="PlatformLeft" unique_id=1057282702]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
 offset_left = -10.0
 offset_top = -10.0
 offset_right = 10.0
 offset_bottom = 10.0
-grow_horizontal = 2
-grow_vertical = 2
+mouse_filter = 2
+color = Color(0.55, 0.58, 0.85, 0.3)
+
+[node name="Underglow" type="Polygon2D" parent="PlatformLeft" unique_id=1739200079]
+polygon = PackedVector2Array(-10, 10, 10, 10, 10, 34, -10, 34)
+vertex_colors = PackedColorArray(0.6, 0.62, 0.95, 0.2, 0.6, 0.62, 0.95, 0.2, 0.6, 0.62, 0.95, 0, 0.6, 0.62, 0.95, 0)
+
+[node name="Glow" type="ColorRect" parent="PlatformLeft" unique_id=1739200080]
+offset_left = -10.0
+offset_top = -14.0
+offset_right = 10.0
+offset_bottom = -10.0
+mouse_filter = 2
+color = Color(0.8, 0.82, 1, 0.2)
+
+[node name="Edge" type="ColorRect" parent="PlatformLeft" unique_id=1739200081]
+offset_left = -10.0
+offset_top = -10.0
+offset_right = 10.0
+offset_bottom = -5.0
+mouse_filter = 2
+color = Color(0.9, 0.91, 1, 1)
 
 [node name="PlatformRight" type="StaticBody2D" parent="." unique_id=211126340]
-position = Vector2(864, 330)
+position = Vector2(864, 350)
 scale = Vector2(10, 1)
 collision_mask = 0
 metadata/_edit_lock_ = true
@@ -83,21 +497,35 @@ shape = SubResource("RectangleShape2D_jyk7v")
 one_way_collision = true
 
 [node name="ColorRect" type="ColorRect" parent="PlatformRight" unique_id=2101565864]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
 offset_left = -10.0
 offset_top = -10.0
 offset_right = 10.0
 offset_bottom = 10.0
-grow_horizontal = 2
-grow_vertical = 2
-metadata/_edit_use_anchors_ = true
+mouse_filter = 2
+color = Color(0.55, 0.58, 0.85, 0.3)
+
+[node name="Underglow" type="Polygon2D" parent="PlatformRight" unique_id=1739200082]
+polygon = PackedVector2Array(-10, 10, 10, 10, 10, 34, -10, 34)
+vertex_colors = PackedColorArray(0.6, 0.62, 0.95, 0.2, 0.6, 0.62, 0.95, 0.2, 0.6, 0.62, 0.95, 0, 0.6, 0.62, 0.95, 0)
+
+[node name="Glow" type="ColorRect" parent="PlatformRight" unique_id=1739200083]
+offset_left = -10.0
+offset_top = -14.0
+offset_right = 10.0
+offset_bottom = -10.0
+mouse_filter = 2
+color = Color(0.8, 0.82, 1, 0.2)
+
+[node name="Edge" type="ColorRect" parent="PlatformRight" unique_id=1739200084]
+offset_left = -10.0
+offset_top = -10.0
+offset_right = 10.0
+offset_bottom = -5.0
+mouse_filter = 2
+color = Color(0.9, 0.91, 1, 1)
 
 [node name="PlatformTop" type="StaticBody2D" parent="." unique_id=2050407881]
-position = Vector2(576, 180)
+position = Vector2(576, 220)
 scale = Vector2(10, 1)
 collision_mask = 0
 metadata/_edit_lock_ = true
@@ -107,17 +535,32 @@ shape = SubResource("RectangleShape2D_jyk7v")
 one_way_collision = true
 
 [node name="ColorRect" type="ColorRect" parent="PlatformTop" unique_id=988467098]
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
 offset_left = -10.0
 offset_top = -10.0
 offset_right = 10.0
 offset_bottom = 10.0
-grow_horizontal = 2
-grow_vertical = 2
+mouse_filter = 2
+color = Color(0.55, 0.58, 0.85, 0.3)
+
+[node name="Underglow" type="Polygon2D" parent="PlatformTop" unique_id=1739200085]
+polygon = PackedVector2Array(-10, 10, 10, 10, 10, 34, -10, 34)
+vertex_colors = PackedColorArray(0.6, 0.62, 0.95, 0.2, 0.6, 0.62, 0.95, 0.2, 0.6, 0.62, 0.95, 0, 0.6, 0.62, 0.95, 0)
+
+[node name="Glow" type="ColorRect" parent="PlatformTop" unique_id=1739200086]
+offset_left = -10.0
+offset_top = -14.0
+offset_right = 10.0
+offset_bottom = -10.0
+mouse_filter = 2
+color = Color(0.8, 0.82, 1, 0.2)
+
+[node name="Edge" type="ColorRect" parent="PlatformTop" unique_id=1739200087]
+offset_left = -10.0
+offset_top = -10.0
+offset_right = 10.0
+offset_bottom = -5.0
+mouse_filter = 2
+color = Color(0.9, 0.91, 1, 1)
 
 [node name="BlastZone" type="Area2D" parent="." unique_id=2004494299]
 collision_layer = 32
@@ -126,6 +569,6 @@ script = ExtResource("1_gpvjw")
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BlastZone" unique_id=1035983963]
-position = Vector2(576, 250)
+position = Vector2(576, -150)
 shape = SubResource("RectangleShape2D_20vcf")
 metadata/_edit_lock_ = true

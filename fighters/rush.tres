@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="FighterData" format=3 uid="uid://dfam7v5xoionk"]
+
+[ext_resource type="Script" uid="uid://d1a3yrwc2q50f" path="res://fighters/fighter_data.gd" id="1_2i6wt"]
+[ext_resource type="SpriteFrames" uid="uid://c3uhfnos4nhin" path="res://assets/art/characters/rush_frames.tres" id="2_00cmg"]
+
+[resource]
+script = ExtResource("1_2i6wt")
+fighter_name = "Rush"
+role = "Speedster"
+sprite_frames = ExtResource("2_00cmg")
+move_speed = 430.0
+jump_velocity = -620.0
+max_jumps = 3
+gravity = 1650.0
+max_fall_speed = 720.0
+knockback_taken = 1.15
+shove_damage = 2.0
+shove_knockback = 220.0
+capsule_radius = 18.0
+capsule_height = 58.0
+melee_reach = 36.0
+super_name = "Blitz Slash"
+super_windup_frames = 1
+metadata/_custom_type_script = "uid://d1a3yrwc2q50f"

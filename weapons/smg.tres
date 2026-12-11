@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3 uid="uid://cpswmvpe6cpqp"]
+
+[ext_resource type="Script" uid="uid://dct2tdx66bcoh" path="res://weapons/weapon_data.gd" id="1_35wr5"]
+
+[resource]
+script = ExtResource("1_35wr5")
+weapon_name = "SMG"
+damage = 3.0
+cooldown = 0.08
+bullet_speed = 1000.0
+max_ammo = 30
+knockback_strength = 90.0
+spread_degrees = 6.0
+automatic = true
+recoil = 40.0
+bullet_lifetime = 0.8
+bullet_color = Color(0.972549, 0.972549, 0, 1)
+angle_jitter = 2.0
+speed_variance = 0.05
+metadata/_custom_type_script = "uid://dct2tdx66bcoh"
