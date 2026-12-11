@@ -11,8 +11,27 @@ extends Camera2D
 
 @export var bounds: Rect2 = Rect2(-349, -350, 1850, 1200)
 
+@export_group("Screen shake")
+@export var shake_strength: float = 1.0
+@export var max_shake_offset: Vector2 = Vector2(32, 24)
+@export var max_shake_roll: float = 1.0
+@export var shake_decay: float = 1.2
+@export var shake_speed: float = 25.0
+
+var trauma: float = 0.0
+var noise := FastNoiseLite.new()
+var noise_time: float = 0.0
+
+
+func _ready() -> void:
+	noise.seed = randi()
+	noise.frequency = 1.0
+	noise.fractal_type = FastNoiseLite.FRACTAL_NONE
+	ignore_rotation = false
+
 
 func _process(delta: float) -> void:
+	update_shake(delta)
 	var living: Array = []
 	for p in get_tree().get_nodes_in_group("players"):
 		if not p.is_out:
@@ -63,3 +82,19 @@ func clamp_to_bounds(pos: Vector2) -> Vector2:
 		pos.y = clampf(pos.y, lo.y, hi.y)
 		
 	return pos
+
+
+func shake(amount: float) -> void:
+	trauma = minf(trauma + amount, 1.0)
+
+
+func shake_at_least(amount: float) -> void:
+	trauma = maxf(trauma, minf(amount, 1.0))
+
+
+func update_shake(delta: float) -> void:
+	trauma = maxf(trauma - shake_decay * delta, 0.0)
+	noise_time += shake_speed * delta
+	var s := trauma * trauma * shake_strength * Game.screen_shake()
+	offset = Vector2(max_shake_offset.x * s * noise.get_noise_2d(0.0, noise_time), max_shake_offset.y * s * noise.get_noise_2d(100.0, noise_time)) / zoom.x
+	rotation = deg_to_rad((max_shake_roll) * s * noise.get_noise_2d(200.0, noise_time))

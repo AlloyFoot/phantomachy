@@ -37,7 +37,18 @@ const BULLET_SCENE = preload("res://weapons/bullet.tscn")
 @export var air_steering: float = 0.4
 @export var hitstun_base: float = 0.1
 @export var hitstun_scaling: float = 0.004
+@export var flinch_hitstun: float = 0.0  # stun from weak gunfire (minigun, SMG); above ~0.02 the minigun lock comes back
+@export var flinch_push: float = 1.0     # multiplies weak gunfire's push; raise this if the minigun feels too weak
+@export var flinch_push_cap: float = 0.8  # flinch push can't beat this fraction of the victim's move speed, so you can always walk/jump out of a bullet stream
 @export var tag_height := 30.0
+@export var hit_shake_min_power: float = 700.0
+@export var hit_shake_full_power: float = 1800.0
+@export var hit_shake_min: float = 0.35
+@export var hit_shake_max: float = 0.6
+@export var ko_shake: float = 0.8
+@export var tomb_quake_shake: float = 0.5
+@export var hit_flash_time: float = 0.08
+@export var hit_flash_color: Color = Color(3, 3, 3)
 
 
 var facing: int = 1
@@ -51,7 +62,7 @@ var damage_percent: float = 0.0
 @export var super_gain_dealt: float = 1.0
 @export var super_gain_taken: float = 0.33
 @export var combo_window: float = 0.35  # how long a super's victim stays stunned after the attacker can move again
-@export var tomb_ground_hop: float = 145.0    # Shield Quake on the ground: how high (px) Tomb hops before slamming
+@export var tomb_ground_hop: float = 120.0    # Shield Quake on the ground: how high (px) Tomb hops before slamming
 @export var tomb_hop_speed: float = 900.0      # upward speed (px/s) of that hop
 @export var tomb_quake_base_kb: float = 300.0  # quake knockback with no fall
 @export var tomb_quake_kb_per_px: float = 1.0  # extra knockback per px Tomb fell during the slam
@@ -170,7 +181,7 @@ func _physics_process(delta: float) -> void:
 		coyote_timer -= delta
 	
 	# jump buffer
-	# presses during hitstun are remembered (timer paused) and fire when hitstun ends
+	# presses count down normally, so only a press in the last jump_buffer_time of hitstun carries over
 	if Game.match_started and Input.is_action_just_pressed(jump_action):
 		jump_buffer_timer = jump_buffer_time
 	else:
@@ -272,7 +283,8 @@ func ko() -> void:
 		return
 	stocks -= 1
 	print("Player %d KO'd! Stocks left: %d" % [player_number, stocks])
-
+	shake_camera(ko_shake)
+	
 	if stocks <= 0:
 		is_out = true
 		end_freeze()
@@ -420,13 +432,21 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot
 
 	var angle := deg_to_rad(launch_angle)
 	var pellets := maxi(shot_pellets, 1)
+	# weak gunfire (minigun, SMG) only flinches: damage + push, but the victim keeps control.
+	# shot_id == -1 means melee or a super, which always stun.
+	var flinch := angle_override < 0 and shot_id != -1 and knockback_strength * pellets < weak_hit_threshold and root_timer <= 0
 	if angle_override >= 0:
 		angle = deg_to_rad(angle_override)
 	elif knockback_strength * pellets < weak_hit_threshold:
 		angle = 0.0
 	var launch_up := -sin(angle) * power
 	var launch_side := Vector2(cos(angle) * side * power, 0)
-	if shot_id != -1 and shot_id == last_shot_id:
+	if flinch:
+		# keep their own movement; only push if it's stronger than what's already pushing them
+		var flinch_power := minf(power * flinch_push, move_speed * flinch_push_cap)
+		if knockback_velocity.length() < flinch_power:
+			knockback_velocity = Vector2(side * flinch_power, 0)
+	elif shot_id != -1 and shot_id == last_shot_id:
 		velocity.y += launch_up
 		knockback_velocity += launch_side
 	else:
@@ -435,15 +455,49 @@ func take_hit(damage: float, direction: Vector2, knockback_strength: float, shot
 		knockback_velocity = launch_side
 	last_shot_id = shot_id
 
-	hitstun_timer = hitstun_base + damage_percent * hitstun_scaling
-	is_jumping = false
+	var stun: float = flinch_hitstun if flinch else hitstun_base + damage_percent * hitstun_scaling
+	hitstun_timer = maxf(hitstun_timer, stun)  # max: a weak hit never cuts a longer stun short
 	launched = true
 	if root_timer > 0:
 		end_root()  # a hit breaks the root, so follow-ups launch them
-	jumps_left = max_jumps
-	jump_buffer_timer = 0.0
+	if not flinch:  # flinches don't refill jumps, or getting shot would give infinite jumps
+		is_jumping = false
+		jumps_left = max_jumps
+		jump_buffer_timer = 0.0
 	print("P%d hit! Damage: %.0f%%  launch power: %.0f" % [player_number, damage_percent, power])
+	# flinches never shake: their velocity.y is the victim's own jump/fall speed, not a launch
+	var shake_power := Vector2(knockback_velocity.x, velocity.y).length()  # whole launch, so shotgun pellets add up
+	if not flinch and shake_power >= hit_shake_min_power:
+		var t := clampf(inverse_lerp(hit_shake_min_power, hit_shake_full_power, shake_power), 0.0, 1.0)
+		shake_camera(lerpf(hit_shake_min, hit_shake_max, t), false)
+	hit_flash()
 	return true
+
+
+func shake_camera(amount: float, stack: bool = true) -> void:
+	var cam = get_viewport().get_camera_2d()
+	if not (cam and cam.has_method("shake_at_least")):
+		return
+	if stack:
+		cam.shake(amount)
+	else: 
+		cam.shake_at_least(amount)
+
+
+var flash_tween: Tween
+
+func hit_flash() -> void:
+	if flash_tween:
+		flash_tween.kill()
+	visual.modulate = hit_flash_color
+	flash_tween = create_tween()
+	flash_tween.tween_interval(hit_flash_time)
+	flash_tween.tween_callback(end_hit_flash)
+
+
+func end_hit_flash() -> void:
+	if root_timer <= 0:
+		visual.modulate = Color.WHITE
 
 
 func update_animation() -> void:
@@ -725,6 +779,7 @@ func tomb_super(frame: int, new_frame: bool, delta: float) -> void:
 				super_velocity.y = -minf(tomb_hop_speed, (tomb_ground_hop - risen) / delta)
 	if new_frame and frame == 3 and is_on_floor():
 		var kb := tomb_quake_knockback()
+		shake_camera(tomb_quake_shake)
 		# "On the ground" approximation: centre within 60px vertically of Tomb's centre, 220px each side
 		for target in get_enemies_in_box(Vector2.ZERO, Vector2(440, 120)):
 			var dir := Vector2(signf(target.global_position.x - global_position.x), 0)  # away from Tomb

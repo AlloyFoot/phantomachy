@@ -48,6 +48,7 @@ func check_match_end() -> void:
 #   F5  toggle infinite super
 #   F6  toggle slow motion (0.3x speed)
 #   F7  restart the match
+#   F8  test screen shake (0.6 trauma)
 # They don't fire during a super's freeze, because the tree is paused.
 
 var infinite_super := false
@@ -108,6 +109,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			Engine.time_scale = 1.0
 			Game.match_started = false  # so the blast zone doesn't count the teardown as KOs
 			get_tree().reload_current_scene()
+		KEY_F8:
+			$Camera2D.shake(0.6)
+			print("[DEV] F8: screen shake 0.6")
 		_:
 			return  # not a dev key: let other nodes have it
 	get_viewport().set_input_as_handled()

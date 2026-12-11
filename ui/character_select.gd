@@ -14,6 +14,7 @@ var status_label: Label
 var settings_open := false
 var settings_panel: PanelContainer
 var settings_label: Label
+var settings_row := 0
 
 
 func _ready() -> void:
@@ -31,12 +32,27 @@ func _process(delta: float) -> void:
 		settings_open = not settings_open
 		settings_panel.visible = settings_open
 		start_timer = -1.0
+		if not settings_open:
+			Game.save_settings()
 	if settings_open:
+		if Input.is_action_just_pressed("ui_up"):
+			settings_row = wrapi(settings_row - 1, 0, 2)
+		if Input.is_action_just_pressed("ui_down"):
+			settings_row = wrapi(settings_row + 1, 0, 2)
+		
+		var dir := 0
 		if Input.is_action_just_pressed("ui_left"):
-			Game.stocks = max(1, Game.stocks - 1)
+			dir = -1
 		if Input.is_action_just_pressed("ui_right"):
-			Game.stocks = min(9, Game.stocks + 1)
-		settings_label.text = "SETTINGS\n\nLives:  < %d >\n\nLeft/Right change  -  Esc close" % Game.stocks
+			dir = 1
+		if dir != 0:
+			if settings_row == 0:
+				Game.stocks = clampi(Game.stocks + dir, 1, 9)
+			else:
+				Game.shake_index = clampi(Game.shake_index + dir, 0, Game.SHAKE_LEVELS.size() - 1)
+		var mark := ["  ", "  "]
+		mark[settings_row] = "> "
+		settings_label.text = "SETTINGS\n\n%sLives:  < %d >\n%sScreen shake:  < %s >\n\nUp/Down choose  -  Left/Right change  -  Esc close" % [mark[0], Game.stocks, mark[1], Game.SHAKE_NAMES[Game.shake_index]]
 		return
 	
 	for i in 4:
