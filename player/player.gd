@@ -186,7 +186,7 @@ func _physics_process(delta: float) -> void:
 		jump_buffer_timer = jump_buffer_time
 	else:
 		jump_buffer_timer -= delta
-	
+
 	# gravity
 	var falling := velocity.y > 0
 	if can_act and not is_on_floor() and falling and Input.is_action_pressed(down_action):
@@ -273,7 +273,7 @@ func get_one_way_floor() -> Node:
 func drop_through(platform: Node) -> void:
 	add_collision_exception_with(platform)
 	position.y += 2 
-	await get_tree().create_timer(0.3).timeout
+	await get_tree().create_timer(0.3, false).timeout
 	if is_instance_valid(platform):  # still exists?
 		remove_collision_exception_with(platform)
 

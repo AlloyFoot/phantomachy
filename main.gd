@@ -1,13 +1,17 @@
 extends Node2D
 
 const PLAYER_SCENE := preload("res://player/player.tscn")
+const PAUSE_MENU := preload("res://ui/pause_menu.gd")
 
 var players: Array = []
 var match_over := false  # so the results screen only opens once
+var stage: Stage
 
 
 func _ready() -> void:
 	Game.match_started = false
+	stage = get_tree().get_first_node_in_group("stage") as Stage
+	assert(stage != null, "No stage found. Does the stage's root node have stage.gd attached?")
 	if Game.setup.is_empty():
 		Game.setup = [
 			{"player_number": 1, "fighter": Game.FIGHTERS[0]},
@@ -22,7 +26,8 @@ func _ready() -> void:
 		p.eliminated.connect(_on_player_eliminated)
 		players.append(p)
 	$HUD.setup(players)
-	$HUD.run_countdown(players.size())
+	$HUD.run_countdown(players.size(), stage.stage_name)
+	add_child(PAUSE_MENU.new())
 
 
 func _on_player_eliminated(_player) -> void:
@@ -49,7 +54,8 @@ func check_match_end() -> void:
 #   F6  toggle slow motion (0.3x speed)
 #   F7  restart the match
 #   F8  test screen shake (0.6 trauma)
-# They don't fire during a super's freeze, because the tree is paused.
+# They don't fire during a super's freeze or while the pause menu is open,
+# because the tree is paused (and Main with it).
 
 var infinite_super := false
 var dev_weapon_index := 0

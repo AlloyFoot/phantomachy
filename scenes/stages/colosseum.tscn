@@ -1,20 +1,22 @@
 [gd_scene format=3 uid="uid://cqhc34hay6d8w"]
 
+[ext_resource type="Script" uid="uid://dv7xnnixwsbx7" path="res://scenes/stages/stage.gd" id="1_eye6w"]
 [ext_resource type="Script" uid="uid://bw6x4lc8ps2dr" path="res://scenes/stages/blast_zone.gd" id="1_gpvjw"]
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_jyk7v"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_flr40"]
 size = Vector2(20, 40)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_jyk7v"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_20vcf"]
 size = Vector2(4000, 2500)
 
 [node name="Colosseum" type="Node2D" unique_id=822249924]
+script = ExtResource("1_eye6w")
 
 [node name="Sky" type="CanvasLayer" parent="." unique_id=1739200001]
-layer = -1
 editor_description = "Night sky, moon and stars. A CanvasLayer below 0 is drawn behind the world and ignores the camera, so it always fills the screen at any zoom or shake."
+layer = -1
 
 [node name="SkyUpper" type="Polygon2D" parent="Sky" unique_id=1739200002]
 polygon = PackedVector2Array(-200, -200, 1352, -200, 1352, 260, -200, 260)
@@ -115,8 +117,8 @@ offset_bottom = 40.0
 mouse_filter = 2
 
 [node name="Backdrop" type="Node2D" parent="." unique_id=1739200018]
-z_index = -10
 editor_description = "Decoration only: no physics bodies in here. z_index -10 keeps it behind the stage, players, crates and bullets."
+z_index = -10
 
 [node name="Wall" type="Polygon2D" parent="Backdrop" unique_id=1739200019]
 color = Color(0.045, 0.04, 0.095, 1)
@@ -406,10 +408,10 @@ position = Vector2(634.667, 400)
 metadata/_edit_lock_ = true
 
 [node name="Floor" type="StaticBody2D" parent="." unique_id=1411964052]
+editor_description = "Solid floor: 1000 x 40 px, top surface at y 470. Scaled 50x sideways, so child x offsets -10..10 = full width; y offsets are real pixels."
 position = Vector2(576, 490)
 scale = Vector2(50, 1)
 collision_mask = 0
-editor_description = "Solid floor: 1000 x 40 px, top surface at y 470. Scaled 50x sideways, so child x offsets -10..10 = full width; y offsets are real pixels."
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Floor" unique_id=1010247099]
@@ -448,10 +450,10 @@ mouse_filter = 2
 color = Color(0.8, 0.78, 0.89, 1)
 
 [node name="PlatformLeft" type="StaticBody2D" parent="." unique_id=1092541084]
+editor_description = "One-way platform, 200 x 20 px, top at y 340 (130 above the floor). one_way_collision is on the CollisionShape2D; player.gd's drop-through looks for it there."
 position = Vector2(288, 350)
 scale = Vector2(10, 1)
 collision_mask = 0
-editor_description = "One-way platform, 200 x 20 px, top at y 340 (130 above the floor). one_way_collision is on the CollisionShape2D; player.gd's drop-through looks for it there."
 metadata/_edit_lock_ = true
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="PlatformLeft" unique_id=2125551245]
