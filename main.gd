@@ -26,7 +26,7 @@ func _ready() -> void:
 		p.eliminated.connect(_on_player_eliminated)
 		players.append(p)
 	$HUD.setup(players)
-	$HUD.run_countdown(players.size())
+	$HUD.run_countdown(players.size(), stage.stage_name)
 	add_child(PAUSE_MENU.new())
 
 
