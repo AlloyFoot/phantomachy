@@ -16,7 +16,6 @@ const FIGHTERS := [
 	preload("res://fighters/snare.tres"), 
 ]
 
-const STAGE_NAME := "Colosseum"
 const SHAKE_LEVELS := [0.0, 0.5, 1.0, 1.5]
 const SHAKE_NAMES := ["Off", "Low", "Normal", "Strong"]
 

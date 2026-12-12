@@ -5,10 +5,13 @@ const PAUSE_MENU := preload("res://ui/pause_menu.gd")
 
 var players: Array = []
 var match_over := false  # so the results screen only opens once
+var stage: Stage
 
 
 func _ready() -> void:
 	Game.match_started = false
+	stage = get_tree().get_first_node_in_group("stage") as Stage
+	assert(stage != null, "No stage found. Does the stage's root node have stage.gd attached?")
 	if Game.setup.is_empty():
 		Game.setup = [
 			{"player_number": 1, "fighter": Game.FIGHTERS[0]},

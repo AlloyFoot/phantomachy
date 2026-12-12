@@ -167,14 +167,14 @@ func update_arrow(arrow: Node2D, p) -> void:
 	tag.position = -dir * 26 - tag.size / 2
 
 
-func run_countdown(fighter_count: int) -> void:
+func run_countdown(fighter_count: int, stage_name: String) -> void:
 	var dim := ColorRect.new()
 	dim.color = Color(0, 0, 0, 0.5)
 	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(dim)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var banner := make_label("%d fighters  /  %s" % [fighter_count, Game.STAGE_NAME], 28)
+	var banner := make_label("%d fighters  /  %s" % [fighter_count, stage_name], 28)
 	dim.add_child(banner)
 	banner.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	banner.offset_top = 20
